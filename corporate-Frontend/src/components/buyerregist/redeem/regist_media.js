@@ -23,11 +23,11 @@ export default function Media(props) {
       id: "cutout",
     },
 
-    // {
-    //   col_th: "วิทยุ",
-    //   col_en: "Radio",
-    //   id: "radio",
-    // },
+    {
+      col_th: "วิทยุ",
+      col_en: "Radio",
+      id: "radio",
+    },
     // {
     //   col_th: "สื่อบนรถไฟฟ้า",
     //   col_en: "Sky Train Media",
