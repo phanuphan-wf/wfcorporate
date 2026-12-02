@@ -61,7 +61,7 @@ export default function Landingpage() {
         <img
           src={require("./img/hero_banner.jpg")}
           alt="landing hero"
-          id="hero_banner"         
+          id="hero_banner"
           className="absolute inset-0 -z-10 h-full w-full origin-[50%_35%] scale-[1.3] object-cover object-[50%_35%] md:scale-100 md:object-[50%_20%] [-webkit-mask-image:linear-gradient(to_bottom,black,rgba(0,0,0,0.5))] [mask-image:linear-gradient(to_bottom,black,rgba(0,0,0,0.5))]"
         />
 
@@ -79,9 +79,9 @@ export default function Landingpage() {
           </a>
 
           <div className="mt-8 flex flex-col items-center md:mt-12">
-        
+
             <div class="flex flex-col mt-2 md:-mt-6 lg:-mt-5">
-                <h1 className="mt-0 md:mt-4 lg:mt-20">
+              <h1 className="mt-0 md:mt-4 lg:mt-20">
                 <img
                   src={require("./img/hero.png")}
                   alt="Home Mega Show"
@@ -119,8 +119,8 @@ export default function Landingpage() {
         <section className="relative -mt-16 rounded-t-[2rem] bg-[#0a3578] px-4 pt-3 pb-6 md:-mt-10 md:rounded-t-[2.5rem] md:pb-8">
           <div className="mx-auto max-w-6xl px-5 pt-2 pb-4 md:pb-6">
             <p className="mx-auto max-w-2xl text-center text-sm leading-relaxed text-white sm:text-base">
-                {t("intro1")} <br />
-                {t("intro2")}
+              {t("intro1")} <br />
+              {t("intro2")}
             </p>
 
             <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-5">
@@ -160,12 +160,12 @@ export default function Landingpage() {
             </div>
 
             {/* กล่องครอป: ซ่อนขอบขาวรอบรูป */}
-            <div className="mx-auto aspect-[5/4] w-[90%] overflow-hidden lg:w-full">
+            <div className="mx-auto aspect-[5/4] w-[90%] overflow-hidden rounded-2xl lg:w-full">
               <img
-                src={require("./img/gift_B526.jpg")}
+                src={require("./img/gift_b526.png")}
                 alt="premium bag"
                 id="premium"
-                className="h-full w-full scale-[1.35] object-cover object-center"
+                className="h-full w-full scale-[1.35] object-cover object-center "
               />
             </div>
           </div>
@@ -175,16 +175,30 @@ export default function Landingpage() {
         <section className="bg-white px-4 pb-16 md:pb-24">
           <div className="mx-auto max-w-3xl">
             <h2 className="text-center text-lg font-medium text-[#1f2a8a]">Sponsored by</h2>
-            <img
-              src={require("./img/sponsor_B526.jpg")}
-              alt="sponsor"
-              className="mx-auto mt-4 w-[90%] rounded-2xl lg:w-full"
-            />
-            <img
-              src={require("./img/sponsor_B526_2.jpg")}
-              alt="sponsor"
-              className="mx-auto mt-2 w-[90%] rounded-2xl lg:w-full"
-            />
+
+            {/* ใช้ grid-cols-1 สำหรับมือถือ และ md:grid-cols-2 (หรือ lg:grid-cols-2) สำหรับจอใหญ่ */}
+            <div className="mx-auto mt-4 grid w-[90%] grid-cols-1 gap-2 md:grid-cols-2 md:gap-4 lg:w-full">
+              <img
+                src={require("./img/sponsor_B526.jpg")}
+                alt="sponsor"
+                className="w-full rounded-2xl"
+              />
+              <img
+                src={require("./img/sponsor_B526_2.jpg")}
+                alt="sponsor"
+                className="w-full rounded-2xl"
+              />
+              <img
+                src={require("./img/sponsor_B526_3.jpg")}
+                alt="sponsor"
+                className="w-full rounded-2xl"
+              />
+              <img
+                src={require("./img/sponsor_B526_4.jpg")}
+                alt="sponsor"
+                className="w-full rounded-2xl"
+              />
+            </div>
           </div>
         </section>
       </main>
