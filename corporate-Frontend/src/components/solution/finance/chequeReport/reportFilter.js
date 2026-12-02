@@ -52,7 +52,7 @@ function ReportFilter() {
         setCustomer(
           (r.data[0].prefix ? r.data[0].prefix + " " : "") +
             r.data[0].name.trim() +
-            (r.data[0].subfix ? " " + r.data[0].subfix : "")
+            (r.data[0].subfix ? " " + r.data[0].subfix : ""),
         );
         setFilter({ ...filter, customer: id });
       }
@@ -78,8 +78,7 @@ function ReportFilter() {
             className={`rounded-md py-0.5 text-white px-1 ${
               !filterOpen ? "bg-green-600 px-2" : "bg-red-500"
             }`}
-            onClick={() => setFilterOpen(!filterOpen)}
-          >
+            onClick={() => setFilterOpen(!filterOpen)}>
             {!filterOpen ? (
               <div className="flex items-center gap-2">
                 <CgMoreO /> Filter
@@ -94,8 +93,7 @@ function ReportFilter() {
         id="collapse"
         className={`${
           !filterOpen ? "h-0 py-0" : "border py-3"
-        } transition-all duration-300 ease-in-out w-full overflow-hidden px-3  border-gray-300 rounded-md  my-3`}
-      >
+        } transition-all duration-300 ease-in-out w-full overflow-hidden px-3  border-gray-300 rounded-md  my-3`}>
         <div>
           <div className="mb-3">
             <div className="sm:flex items-center gap-2">
@@ -107,8 +105,7 @@ function ReportFilter() {
                   onChange={(e) =>
                     setFilter({ ...filter, exID: e.target.value })
                   }
-                  value={filter.exID}
-                >
+                  value={filter.exID}>
                   <option value="0">All exhibition</option>
                   {exhibition.length > 0 &&
                     exhibition.map((e) => (
@@ -141,8 +138,7 @@ function ReportFilter() {
                   onChange={(e) =>
                     setFilter({ ...filter, sales: e.target.value })
                   }
-                  value={filter.sales}
-                >
+                  value={filter.sales}>
                   <option value="0">All sales</option>
                   {sales.length > 0 &&
                     sales.map((s) => <option value={s.eid}>{s.name}</option>)}
@@ -176,8 +172,7 @@ function ReportFilter() {
                   onChange={(e) =>
                     setFilter({ ...filter, bank: e.target.value })
                   }
-                  value={filter.bank}
-                >
+                  value={filter.bank}>
                   <option value="0">All bank</option>
                   {bank.length > 0 &&
                     bank.map((s) => <option value={s.bid}>{s.name}</option>)}
@@ -194,13 +189,12 @@ function ReportFilter() {
                   onChange={(e) =>
                     setFilter({ ...filter, account: e.target.value })
                   }
-                  value={filter.account}
-                >
+                  value={filter.account}>
                   <option value="0">All account</option>
                   {[
-                    { aid: "c", name: "Company" },
-                    { aid: "p", name: "Personal" },
-                    { aid: "w", name: "Wait" },
+                    { aid: "C", name: "Company" },
+                    { aid: "P", name: "Personal" },
+                    { aid: "W", name: "Wait" },
                   ].map((s) => (
                     <option value={s.aid}>{s.name}</option>
                   ))}

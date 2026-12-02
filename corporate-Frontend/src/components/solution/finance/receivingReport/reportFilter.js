@@ -52,7 +52,7 @@ function ReportFilter() {
         setCustomer(
           (r.data[0].prefix ? r.data[0].prefix + " " : "") +
             r.data[0].name.trim() +
-            (r.data[0].subfix ? " " + r.data[0].subfix : "")
+            (r.data[0].subfix ? " " + r.data[0].subfix : ""),
         );
         setFilter({ ...filter, customer: id });
       }
@@ -210,9 +210,9 @@ function ReportFilter() {
                   value={filter.account}>
                   <option value="0">All account</option>
                   {[
-                    { aid: "c", name: "Company" },
-                    { aid: "p", name: "Personal" },
-                    { aid: "w", name: "Wait" },
+                    { aid: "C", name: "Company" },
+                    { aid: "P", name: "Personal" },
+                    { aid: "W", name: "Wait" },
                   ].map((s) => (
                     <option value={s.aid}>{s.name}</option>
                   ))}

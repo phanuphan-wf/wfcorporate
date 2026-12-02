@@ -40,16 +40,17 @@ export default function Report() {
   const [reportlist, setReportlist] = useState([]);
 
   const getReport = async () => {
+    console.log(filter);
     const res = await Axios.post(url + "/getReport", filter);
     setReportlist(res.data);
   };
   useEffect(() => {
-    //console.log(filter);
-  }, [filter]);
+    console.log(reportlist);
+  }, [reportlist]);
 
   /* Check if user is authorized to view this page must insert before return part ----*/
   const show = AppRouteFinance.find(
-    (x) => x.path === "finance/chequereport"
+    (x) => x.path === "finance/chequereport",
   ).show;
 
   const user = JSON.parse(localStorage.getItem("user"));
@@ -72,8 +73,7 @@ export default function Report() {
           filterC: [filter, setFilter],
           reportC: [reportlist, setReportlist],
           printDateC: [printDate, setPrintDate],
-        }}
-      >
+        }}>
         <ReportDateSelect />
         <ReportFilter />
         <div className="flex justify-end mt-5 max-w-4xl">
