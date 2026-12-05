@@ -19,19 +19,13 @@ export default function Media(props) {
       col_th: "ป้ายริมถนน",
       col_en: "Roadside Cutout",
       id: "cutout",
-    },
+    },   
 
     {
       col_th: "วิทยุ",
       col_en: "Radio",
       id: "radio",
     },
-   
-    // {
-    //   col_th: "สื่อบนรถไฟฟ้า",
-    //   col_en: "Sky Train Media",
-    //   id: "bts",
-    // },
     
     {
       col_th: "Facebook",
