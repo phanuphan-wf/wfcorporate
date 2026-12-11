@@ -127,8 +127,6 @@ export default function CollectionInfo(props) {
     }
     setCustomerId(id);
     setModalShow(false);
-    //setSearchtype("0");
-    document.getElementById("cSelect").value = "0";
   };
 
   useEffect(() => {
