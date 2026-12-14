@@ -1,3 +1,5 @@
+import SalesActivity from "./components/solution/sales/SalesActivity";
+import { salesActivityAccess } from "./components/solution/sales/salesAccess";
 import Dashbord from "./components/solution/dashboard/dashboard";
 import VisitorCheck from "./components/solution/frontdesk/visitorcheck/visitorcheck";
 import Redemption from "./components/solution/frontdesk/redemption/redemption";
@@ -36,6 +38,7 @@ import { shiftX } from "@observablehq/plot";
 
 
 const AppProtectRoute = [
+  { path: "sales/activity", element: <SalesActivity />, show: salesActivityAccess },
   {
     path: "dashboard",
     element: <Dashbord />,

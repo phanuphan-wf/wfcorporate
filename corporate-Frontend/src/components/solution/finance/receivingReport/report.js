@@ -39,6 +39,7 @@ export default function Report() {
   const url = process.env.REACT_APP_API_URI + process.env.REACT_APP_rr;
 
   const [reportlist, setReportlist] = useState([]);
+  const [reportType, setReportType] = useState("0");
 
   const getReport = async () => {
     if (filter.type == "0") {
@@ -46,6 +47,7 @@ export default function Report() {
       return;
     }
     const res = await Axios.post(url + "/getReport", filter);
+    setReportType(filter.type);
     setReportlist(res.data);
   };
   useEffect(() => {
@@ -86,7 +88,7 @@ export default function Report() {
             Generate Report
           </button>
         </div>
-        {reportlist.length > 0 && <Reportlist />}
+        {reportlist.length > 0 && <Reportlist reportType={reportType} />}
       </dataContext.Provider>
     </section>
   );

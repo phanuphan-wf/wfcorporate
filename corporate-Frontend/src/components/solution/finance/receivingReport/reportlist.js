@@ -3,10 +3,9 @@ import { dataContext } from "./report";
 import CorrectDate from "../correctDate";
 import ReactToPrint from "react-to-print";
 
-function Reportlist() {
-  const { reportC, printDateC, filterC } = useContext(dataContext);
+function Reportlist({ reportType }) {
+  const { reportC, printDateC } = useContext(dataContext);
   const [report, setReport] = reportC;
-  const [filter, setFilter] = filterC;
   const [printDate, setPrintDate] = printDateC;
 
   const [sum, setSum] = useState({ count: 0, amount: 0 });
@@ -29,12 +28,15 @@ function Reportlist() {
   const [headtype, setHeadtype] = useState("");
 
   useEffect(() => {
-    switch (filter.type) {
+    switch (reportType) {
       case "6":
         setHeadtype("เครดิตการ์ด");
         break;
       case "3":
         setHeadtype("เงินสด");
+        break;
+      case "7":
+        setHeadtype("TAX");
         break;
       case "9":
         setHeadtype("Barter");
@@ -43,7 +45,7 @@ function Reportlist() {
         setHeadtype("เงินโอน");
         break;
     }
-  }, [filter.type]);
+  }, [reportType]);
 
   const printReport = useRef(null);
 

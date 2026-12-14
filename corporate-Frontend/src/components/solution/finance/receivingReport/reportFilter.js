@@ -87,6 +87,7 @@ function ReportFilter() {
           <option value="11">Transfer SCB</option>
           <option value="6">Credit Card</option>
           <option value="3">Cash</option>
+          <option value="7">TAX</option>
           <option value="9">Barter</option>
         </select>
       </div>

@@ -1,3 +1,4 @@
+import { salesActivityAccess } from "../solution/sales/salesAccess";
 import { documentAccess } from "../solution/finance/documentAccess";
 const NavItems = [
   {
@@ -83,6 +84,12 @@ const NavItems = [
         ],
       },
     ],
+  },
+  {
+    title: "Sales",
+    url: "",
+    show: salesActivityAccess,
+    sub: [{ title: "Sales Activity", url: "/solution/sales/activity", show: salesActivityAccess }],
   },
   {
     title: "Finance",
