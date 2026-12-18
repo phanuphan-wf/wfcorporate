@@ -1,10 +1,12 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import { FiChevronDown, FiSearch } from "react-icons/fi";
+import { exhibitionLabel } from "./activityDraft";
 
 export default function ExhibitionMultiSelect({
   exhibitions,
   selected,
   onToggle,
+  onSelectSingle,
   disabled,
 }) {
   const [open, setOpen] = useState(false);
@@ -14,7 +16,7 @@ export default function ExhibitionMultiSelect({
   const search = useRef(null);
   const panelId = useId();
   const visible = exhibitions.filter((ex) =>
-    ex.name.toLowerCase().includes(query.trim().toLowerCase()),
+    exhibitionLabel(ex).toLowerCase().includes(query.trim().toLowerCase()),
   );
 
   useEffect(() => {
@@ -39,7 +41,7 @@ export default function ExhibitionMultiSelect({
 
   const summary =
     selected.length === 1
-      ? exhibitions.find((ex) => ex.id === selected[0])?.name
+      ? exhibitionLabel(exhibitions.find((ex) => ex.id === selected[0]))
       : selected.length > 1
         ? "เลือกแล้ว " + selected.length + " งาน"
         : "เลือก Exhibition (หลายงานได้)";
@@ -75,28 +77,35 @@ export default function ExhibitionMultiSelect({
               ref={search}
               type="search"
               aria-label="ค้นหา Exhibition"
-              placeholder="ค้นหาชื่องาน"
+              placeholder="ค้นหาชื่องาน / ID"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className="block w-full min-w-0 min-h-[44px] border border-zinc-300 rounded-md pl-9 pr-2 py-2 text-base"
             />
           </div>
+          <p className="px-3 py-1.5 text-xs text-zinc-500 border-b border-zinc-100">กดชื่องานเพื่อเลือกงานเดียว · ติ๊ก Checkbox เพื่อเลือกหลายงาน</p>
           <div className="max-h-56 overflow-y-auto overscroll-contain divide-y divide-zinc-100">
             {visible.map((ex) => (
-              <label
+              <div
                 key={ex.id}
-                className={
-                  "flex items-center gap-3 min-h-[44px] px-3 py-2 cursor-pointer hover:bg-zinc-50 " +
-                  (selected.includes(ex.id) ? "bg-red-50" : "")
-                }>
+                className={"relative min-h-[44px] hover:bg-zinc-50 " + (selected.includes(ex.id) ? "bg-red-50" : "")}>
+                <button type="button"
+                  className="block w-full min-h-[44px] text-left pl-12 pr-3 py-2 text-sm break-words"
+                  onClick={() => {
+                    onSelectSingle(ex.id);
+                    setOpen(false);
+                    trigger.current?.focus();
+                  }}>
+                  {exhibitionLabel(ex)}
+                </button>
                 <input
                   type="checkbox"
-                  className="w-5 h-5 shrink-0 accent-red-600"
+                  aria-label={"เลือกหลายงาน: " + exhibitionLabel(ex)}
+                  className="absolute z-10 left-3 top-1/2 -translate-y-1/2 w-6 h-6 accent-red-600 cursor-pointer"
                   checked={selected.includes(ex.id)}
                   onChange={() => onToggle(ex.id)}
                 />
-                <span className="text-sm break-words">{ex.name}</span>
-              </label>
+              </div>
             ))}
             {!visible.length && (
               <p className="px-3 py-4 text-sm text-zinc-500">ไม่พบงาน</p>

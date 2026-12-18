@@ -16,6 +16,7 @@ function Harness({ disabled = false }) {
       exhibitions={exhibitions}
       disabled={disabled}
       selected={selected}
+      onSelectSingle={id => setSelected([id])}
       onToggle={(id) =>
         setSelected((prev) =>
           prev.includes(id)
@@ -86,5 +87,45 @@ test("disabled until customer is selected and closes when clicking outside", () 
   act(() =>
     document.body.dispatchEvent(new Event("pointerdown", { bubbles: true })),
   );
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+});
+
+test("exhibition labels include their ID and the search accepts an ID", () => {
+  act(() => root.render(<Harness />));
+  const trigger = container.querySelector("button");
+  act(() => trigger.click());
+  expect(container.textContent).toContain("Home Mega Show (one)");
+  const search = container.querySelector('input[type="search"]');
+  act(() => {
+    search.value = "two";
+    Simulate.change(search);
+  });
+  expect(container.querySelectorAll('input[type="checkbox"]')).toHaveLength(1);
+  expect(container.textContent).toContain("Furniture Fair (two)");
+  act(() => container.querySelector('input[type="checkbox"]').click());
+  expect(trigger.textContent).toContain("Furniture Fair (two)");
+});
+
+
+test("clicking an exhibition row replaces multiple selections and immediately closes; checkboxes keep it open", () => {
+  act(() => root.render(<Harness />));
+  const trigger = container.querySelector("button");
+  act(() => trigger.click());
+  let checks = container.querySelectorAll('input[type="checkbox"]');
+  act(() => checks[0].click());
+  act(() => checks[1].click());
+  expect(trigger.getAttribute("aria-expanded")).toBe("true");
+  expect(trigger.textContent).toContain("เลือกแล้ว 2 งาน");
+  const single = Array.from(container.querySelectorAll("button")).find(b => b.textContent === "Furniture Grand Sale (three)");
+  act(() => single.click());
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  expect(trigger.textContent).toContain("Furniture Grand Sale (three)");
+  act(() => trigger.click());
+  checks = container.querySelectorAll('input[type="checkbox"]');
+  expect(Array.from(checks).map(c => c.checked)).toEqual([false, false, true]);
+  act(() => checks[0].click());
+  expect(trigger.getAttribute("aria-expanded")).toBe("true");
+  expect(trigger.textContent).toContain("เลือกแล้ว 2 งาน");
+  act(() => Array.from(container.querySelectorAll("button")).find(b => b.textContent === "เสร็จสิ้น").click());
   expect(trigger.getAttribute("aria-expanded")).toBe("false");
 });

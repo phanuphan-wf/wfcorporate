@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { sameBoothCount } from "./activityDraft";
+import { sameBoothCount, exhibitionLabel } from "./activityDraft";
 
 const inputClass = "block w-full min-w-0 min-h-[44px] lg:min-h-[38px] border border-zinc-300 rounded-md px-3 py-2 lg:py-1.5 text-base lg:text-sm bg-white";
 
@@ -17,12 +17,12 @@ export default function BoothCountInput({ field, label, exhibitions, events, onC
   if (!ids.length) return null;
   const equal = sameBoothCount(events, field);
   const separate = ids.length > 1 && (expanded || !equal);
-  const getName = id => exhibitions.find(ex => ex.id === id)?.name || id;
+  const getName = id => exhibitionLabel(exhibitions.find(ex => ex.id === id)) || id;
   const first = events[ids[0]];
   const firstSource = first[field + "Source"];
   const sharedSource = ids.every(id => events[id][field + "Source"] === firstSource) ? firstSource : "mixed";
   const renderInput = (value, name, change) => (
-    <input aria-label={name} type="number" inputMode="numeric" min="0" step="1" className={inputClass}
+    <input aria-label={name} type="number" inputMode="decimal" min="0" max="9999999999.99" step="0.01" className={inputClass}
       placeholder={field === "expected" ? "ยังไม่ทราบ" : "ยังไม่ได้เสนอ"} value={value} onChange={e => change(e.target.value)}/>
   );
   return (

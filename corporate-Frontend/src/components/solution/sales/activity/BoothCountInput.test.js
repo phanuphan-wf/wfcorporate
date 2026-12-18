@@ -51,6 +51,18 @@ test("equal counts share one input; split preserves values and distinct edits ca
 test("different saved values automatically open multiple number inputs, including zero vs unknown", () => {
   act(() => root.render(<Harness initial={{ a: { expected: "0" }, b: { expected: "" } }}/>));
   expect(values()).toEqual(["0", ""]);
-  expect(container.textContent).toContain("Home Mega Show");
-  expect(container.textContent).toContain("Furniture Fair");
+  expect(container.textContent).toContain("Home Mega Show (a)");
+  expect(container.textContent).toContain("Furniture Fair (b)");
+});
+
+
+test("booth input supports decimal keyboard and hundredth steps in shared and split mode", () => {
+  act(() => root.render(<Harness initial={{ a: { expected: "1.5" }, b: { expected: "1.50" } }}/>));
+  expect(container.querySelector("input").step).toBe("0.01");
+  expect(container.querySelector("input").inputMode).toBe("decimal");
+  edit(0, "2.25");
+  act(() => container.querySelector("button").click());
+  expect(values()).toEqual(["2.25", "2.25"]);
+  edit(1, "1.75");
+  expect(values()).toEqual(["2.25", "1.75"]);
 });

@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useEffect, useState, useRef } from "react";
 import Axios from "axios";
 import useHeader from "../../../hook/useHeader";
 import { dataContext } from "../contractReceive";
@@ -21,36 +21,35 @@ export default function CustomerInfo() {
   const [customerA, setCustomerA] = useState({});
   const [customerS, setCustomerS] = useState({});
 
+  const requestId = useRef(0);
   const getInfo = async () => {
-    try {
-      const res = await Axios.get(
-        url + "/customerInfoA/" + contractDetail.CustomerID
-      ).then((r) => setCustomerA(r.data));
-    } catch (err) {
-      alert("Error! - Cannot load customer Address");
-    }
-
-    try {
-      const res = await Axios.get(
-        url + "/customerInfoS/" + contractDetail.CustomerID
-      ).then((r) => setCustomerS(r.data));
-    } catch (err) {
-      alert("Error! - Cannot load customer signature");
-    }
+    const cid = contractDetail.CustomerID;
+    const current = ++requestId.current;
+    setCustomerA({});
+    setCustomerS({});
+    setContractDetail(prev => ({ ...prev, SignID: 0 }));
+    setSignImg({});
+    if (!cid || Number(cid) === 0) return;
+    const load = async (path, setter) => {
+      try {
+        const res = await Axios.get(url + path + cid);
+        if (requestId.current === current) setter(res.data || {});
+      } catch (err) {
+        if (requestId.current === current && err.response?.status !== 404)
+          alert("Error! - Cannot load customer information");
+      }
+    };
+    await Promise.all([load("/customerInfoA/", setCustomerA), load("/customerInfoS/", setCustomerS)]);
   };
 
   useEffect(() => {
-    if (contractDetail.CustomerID != 0) {
-      getInfo();
-    } else {
-      setCustomerA({});
-      setCustomerS({});
-    }
+    getInfo();
+    return () => { requestId.current++; };
   }, [contractDetail.CustomerID]);
 
   useEffect(() => {
-    setSignImg({ img: customerS.signature });
-    setContractDetail({ ...contractDetail, SignID: customerS.authorizeID });
+    setSignImg({ img: customerS.signature || "" });
+    setContractDetail(prev => ({ ...prev, SignID: customerS.authorizeID || 0 }));
   }, [customerS]);
 
   const consoleAddr = () => {
@@ -99,19 +98,9 @@ export default function CustomerInfo() {
           td = "อำเภอ";
       }
 
-      return (
-        c.street +
-        " " +
-        ts +
-        c.subDistrict +
-        " " +
-        td +
-        c.district +
-        " " +
-        c.province +
-        " " +
-        c.postal
-      );
+      return [c.street, c.subDistrict && c.subDistrict !== "0" ? ts + c.subDistrict : "",
+        c.district && c.district !== "0" ? td + c.district : "",
+        c.province !== "0" ? c.province : "", c.postal].filter(Boolean).join(" ");
     }
   };
 
@@ -160,7 +149,7 @@ export default function CustomerInfo() {
           <div className="flex items-start mb-3 max-sm:mt-2 max-md:flex-wrap md:justify-between gap-2">
             <div className="flex items-start">
               <div className="mr-2">Sign Name :</div>
-              <span>{customerS.name}</span>
+              <span>{customerS.name || (isCustomer ? "Not added — please add a sign person before saving." : "")}</span>
             </div>
             <div>
               <button

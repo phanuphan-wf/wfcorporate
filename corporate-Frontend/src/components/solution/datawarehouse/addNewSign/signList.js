@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import Axios from "axios";
 import useHeader from "../../../hook/useHeader";
 import { useLocalStorage } from "../../../hook/useLocalStorage";
@@ -20,22 +20,43 @@ export default function SignList(props) {
   };
 
   const [signlist, setSignlist] = useState([]);
+  const [listLoading, setListLoading] = useState(false);
+  const [listError, setListError] = useState("");
+  const listRequest = useRef(0);
 
   const getList = async () => {
-    const res = await Axios.get(url + "/GetSignList/" + cusID).then((r) =>
-      setSignlist(r.data)
-    );
+    if (!cusID) return;
+    const request = ++listRequest.current;
+    setListLoading(true);
+    setListError("");
+    try {
+      const res = await Axios.get(url + "/GetSignList/" + cusID);
+      if (request !== listRequest.current) return;
+      if (res.status === 204) {
+        setSignlist([]);
+      } else if (Array.isArray(res.data)) {
+        setSignlist(res.data);
+      } else {
+        setSignlist([]);
+        setListError("Invalid response from Sign Person API.");
+      }
+    } catch (err) {
+      if (request !== listRequest.current) return;
+      setSignlist([]);
+      const status = err.response?.status;
+      setListError(status === 403
+        ? "You do not have permission to view this customer's sign persons (403)."
+        : "Cannot load Sign Person." + (status ? " (HTTP " + status + ")" : " Please check the connection."));
+    } finally {
+      if (request === listRequest.current) setListLoading(false);
+    }
   };
 
   useEffect(() => {
-    if (cusID) {
-      getList();
-    }
+    setSignlist([]);
+    if (cusID) getList();
+    return () => { listRequest.current++; };
   }, [cusID, upload]);
-
-  useEffect(() => {
-    //console.log(signlist);
-  }, [signlist]);
 
   const [delId, setDelId] = useState("");
 
@@ -77,7 +98,7 @@ export default function SignList(props) {
 
   const [txtDel, setTxtDel] = useState({ name: "", file: "" });
 
-  const Acc = useLocalStorage("user")[0].ALevel;
+  const Acc = useLocalStorage("user")[0]?.ALevel;
 
   const changeSign = async (s) => {
     const res = await Axios.put(url + "/updateSign/" + cusID + "/" + s).then(
@@ -91,8 +112,27 @@ export default function SignList(props) {
     );
   };
 
+  const [changingContact, setChangingContact] = useState(false);
+  const changeContact = async (person) => {
+    if (changingContact || editlist || person.contact) return;
+    setChangingContact(true);
+    try {
+      await Axios.put(url + "/editSignname?contactOnly=true", {
+        authorizeID: person.authorizeID,
+        customerID: cusID,
+        contact: true,
+      });
+      await getList();
+    } catch {
+      alert("Error! - Cannot update sales contact");
+    } finally {
+      setChangingContact(false);
+    }
+  };
+
   const initSignname = {
     billing: false,
+    contact: false,
     customerID: 0,
     name: "",
     personalID: "",
@@ -101,6 +141,8 @@ export default function SignList(props) {
     sign: false,
     signature: 0,
     tel: "",
+    line: "",
+    email: "",
   };
 
   const editSign = (x) => {
@@ -116,9 +158,15 @@ export default function SignList(props) {
   return (
     <div id="sign-list">
       <div className="text-lg">List of customer sign person</div>
+      {listLoading && <p role="status" className="text-gray-500 text-sm py-2">Loading Sign Person...</p>}
+      {listError && <div role="alert" className="border border-red-200 bg-red-50 rounded-md p-3 my-2 text-sm text-red-700">
+        {listError}
+        <button type="button" className="btn-primary ml-2" disabled={listLoading} onClick={getList}>Retry</button>
+      </div>}
+      {!listLoading && !listError && !signlist.length && <p className="text-gray-500 text-sm py-2">No sign person has been added.</p>}
       <div className="flex flex-col gap-2 my-2">
         {signlist.map((s, i) => (
-          <div className="border rounded-md w-full overflow-hidden flex gap-2 max-md:flex-wrap">
+          <div key={s.authorizeID} className="border rounded-md w-full overflow-hidden flex gap-2 max-md:flex-wrap">
             <div className="bg-zinc-500 text-white w-8 text-center">
               {i + 1}
             </div>
@@ -126,7 +174,7 @@ export default function SignList(props) {
               id="sign-data"
               className="flex gap-x-4 max-lg:gap-y-2 max-lg:flex-wrap w-full px-2 pb-1"
             >
-              <div className="lg:basis-1/4 flex flex-col justify-between h-fit">
+              <div className="lg:basis-1/4 flex flex-col justify-between h-fit min-w-0">
                 <div>
                   <div className="flex gap-2">
                     <div>Name :</div>
@@ -144,12 +192,25 @@ export default function SignList(props) {
                 ) : (
                   ""
                 )}
+                {s.contact && (
+                  <div className="w-full bg-blue-600 text-white text-center py-1 rounded-md mt-1">
+                    Contact Person
+                  </div>
+                )}
               </div>
-              <div className="lg:basis-1/4 flex flex-col justify-between h-fit">
+              <div className="lg:basis-1/4 flex flex-col justify-between h-fit min-w-0">
                 <div>
                   <div className="flex gap-2">
                     <div>Telephone :</div>
                     <div>{s.tel}</div>
+                  </div>
+                  <div className="flex gap-2 min-w-0">
+                    <div className="shrink-0">LINE :</div>
+                    <div className="min-w-0 break-all">{s.line || "-"}</div>
+                  </div>
+                  <div className="flex gap-2 min-w-0">
+                    <div className="shrink-0">Email :</div>
+                    <div className="min-w-0 break-all">{s.email || "-"}</div>
                   </div>
                   <div className="flex gap-2">
                     <div>Personal ID :</div>
@@ -220,6 +281,16 @@ export default function SignList(props) {
                     onClick={() => changeBill(s.authorizeID)}
                   >
                     set bill
+                  </button>
+                )}
+                {!s.contact && (
+                  <button
+                    type="button"
+                    disabled={changingContact || editlist}
+                    className="bg-blue-600 px-2 text-white flex h-full items-center justify-center cursor-pointer disabled:opacity-50 max-md:w-full max-md:py-2"
+                    onClick={() => changeContact(s)}
+                  >
+                    set contact
                   </button>
                 )}
               </div>

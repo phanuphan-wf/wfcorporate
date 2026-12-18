@@ -19,6 +19,7 @@ export default function SignInput(props) {
 
   const initSignname = {
     billing: false,
+    contact: false,
     customerID: 0,
     name: "",
     personalID: "",
@@ -27,6 +28,8 @@ export default function SignInput(props) {
     sign: false,
     signature: 0,
     tel: "",
+    line: "",
+    email: "",
   };
 
   const clearData = () => {
@@ -60,7 +63,11 @@ export default function SignInput(props) {
       }
     }
     const p = signname.signature;
-    let data = signname;
+    let data = {
+      ...signname,
+      line: (signname.line ?? "").trim() || null,
+      email: (signname.email ?? "").trim() || null,
+    };
     data.customerID = cusID;
     data.signature =
       signature.file != undefined
@@ -215,6 +222,36 @@ export default function SignInput(props) {
                 setSignname({ ...signname, tel: e.target.value })
               }
               value={signname.tel}
+            />
+          </div>
+          <div className="sm:flex items-center gap-2">
+            <label htmlFor="signLine" className="block">
+              LINE :
+            </label>
+            <input
+              id="signLine"
+              type="text"
+              maxLength={100}
+              className="w-full sm:w-auto min-w-0"
+              onChange={(e) =>
+                setSignname({ ...signname, line: e.target.value })
+              }
+              value={signname.line ?? ""}
+            />
+          </div>
+          <div className="sm:flex items-center gap-2">
+            <label htmlFor="signEmail" className="block">
+              Email :
+            </label>
+            <input
+              id="signEmail"
+              type="email"
+              maxLength={254}
+              className="w-full sm:w-auto min-w-0"
+              onChange={(e) =>
+                setSignname({ ...signname, email: e.target.value })
+              }
+              value={signname.email ?? ""}
             />
           </div>
           <div className="sm:flex items-center gap-2">

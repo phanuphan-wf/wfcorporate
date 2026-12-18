@@ -104,7 +104,7 @@ export default function ProductList(props) {
 
   return (
     <div id="sign-list">
-      <div className="text-lg">List of customer sign person</div>
+      <div className="text-lg">List of customer products</div>
       <div className="flex flex-col gap-2 my-2">
         {productlist.map((s, i) => (
           <div className="border rounded-md w-full flex gap-0.5 overflow-hidden">

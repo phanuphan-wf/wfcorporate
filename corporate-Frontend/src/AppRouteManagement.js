@@ -1,3 +1,5 @@
+import AdsBudget from "./components/solution/management/adsBudget/AdsBudget";
+import { adsBudgetAccess } from "./components/solution/management/adsBudget/adsBudgetAccess";
 import EmployeeList from "./components/solution/Employee/EmployeeList/employeelist";
 import NewEmployee from "./components/solution/Employee/newEmployee/newemployee";
 import EditEmployee from "./components/solution/Employee/editEmployee/editemployee";
@@ -21,6 +23,7 @@ function EmployeeManagementRoute({ children }) {
 }
 
 const AppRouteManagement = [
+  { path: "management/adsbudget", element: <AdsBudget />, show: adsBudgetAccess },
   {
     path: "datawarehouse/employeelist",
     element: <EmployeeList />,

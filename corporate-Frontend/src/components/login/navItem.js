@@ -1,4 +1,6 @@
-import { salesActivityAccess } from "../solution/sales/salesAccess";
+import { adsBudgetAccess } from "../solution/management/adsBudget/adsBudgetAccess";
+import { preExhibitionQuotationAccess } from "../solution/sales/quotation/quotationAccess";
+import { salesActivityAccess } from "../solution/sales/activity/salesAccess";
 import { documentAccess } from "../solution/finance/documentAccess";
 const NavItems = [
   {
@@ -56,6 +58,11 @@ const NavItems = [
         ],
       },
       {
+        title: "Quotation",
+        url: "/solution/preexhibition/quotation",
+        show: preExhibitionQuotationAccess,
+      },
+      {
         title: "Contract Print",
         url: "/solution/preexhibition/contractprint",
         show: [
@@ -89,7 +96,10 @@ const NavItems = [
     title: "Sales",
     url: "",
     show: salesActivityAccess,
-    sub: [{ title: "Sales Activity", url: "/solution/sales/activity", show: salesActivityAccess }],
+    sub: [
+      { title: "Sales Activity", url: "/solution/sales/activity", show: salesActivityAccess },
+      { title: "Quotation", url: "/solution/sales/quotation", show: salesActivityAccess },
+    ],
   },
   {
     title: "Finance",
@@ -343,6 +353,7 @@ const NavItems = [
     url: "",
     show: [
       { dept: 1, acc: 1 },
+      { dept: 1, acc: 2 },
       { dept: 3, acc: 1 },
       { dept: 3, acc: 2 },
       { dept: 6, acc: 1 },
@@ -350,6 +361,7 @@ const NavItems = [
       { dept: 7, acc: 2 },
     ],
     sub: [
+      { title: "Ads Budget", url: "/solution/management/adsbudget", show: adsBudgetAccess },
       {
         title: "New Employee",
         url: "/solution/management/newemployee",

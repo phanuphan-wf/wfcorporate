@@ -1,4 +1,4 @@
-// Administrator preview and confirmed Sales department access.
+// Administrator and confirmed Sales department access.
 export const salesActivityAccess = [
   { dept: 1, acc: 1 },
   { dept: 2, acc: 1 },
