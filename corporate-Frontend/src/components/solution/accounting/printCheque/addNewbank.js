@@ -6,6 +6,10 @@ export default function AddNewBank(props) {
     const url = process.env.REACT_APP_API_URI + process.env.REACT_APP_pch;
     const bearer = useHeader();
 
+    Axios.defaults.headers.common = {
+        Authorization: "Bearer " + bearer,
+    };
+
     const [banks, setbanks] = useState([]);
 
     const [isOpen, setIsOpen] = useState(false);
@@ -13,12 +17,13 @@ export default function AddNewBank(props) {
     const [errorMsg, setErrorMsg] = useState("");
 
     const [formData, setFormData] = useState({
-        bankId: props.bankId || "",
-        accNo: "",
-        accName: "",
+        accId: "",
+        bankId: "",
         bankBr: "",
-        accType: 1,
-        logo: false,
+        accName: "",
+        accType: "",
+        accNo: "",
+        logo: false
     });
 
     const getBank = async () => {
@@ -30,14 +35,17 @@ export default function AddNewBank(props) {
         }
     };
 
+    const AccountType = [
+        { AccID: 1, AccTypeTH : "บัญชีกระแสรายวัน" , AccTypeEN : "Current" },
+        { AccID: 2, AccTypeTH : "บัญชีออมทรัพย์" , AccTypeEN : "Saving" },
+        { AccID: 3, AccTypeTH : "บัญชีเงินฝากประจำ" , AccTypeEN : "Fix" },
+    ];
+
     useEffect(() => {
-        if (bearer) {
-            Axios.defaults.headers.common["Authorization"] = "Bearer " + bearer;
-            if (isOpen) {
-                getBank();
-            }
+        if (isOpen) {
+            getBank();
         }
-    }, [bearer, isOpen]);
+    }, [isOpen]);
 
     useEffect(() => {
         setFormData((prev) => ({
@@ -50,10 +58,13 @@ export default function AddNewBank(props) {
         setErrorMsg("");
         setFormData((prev) => ({
             ...prev,
-            bankId: props.bankId || prev.bankId || "",
-            accNo: "",
-            accName: "",
+            accId: "",
+            bankId: "",
             bankBr: "",
+            accName: "",
+            accType: "",
+            accNo: "",
+            logo: false,
         }));
         setIsOpen(true);
         if (bearer) {
@@ -67,10 +78,13 @@ export default function AddNewBank(props) {
             setErrorMsg("");
             setFormData((prev) => ({
                 ...prev,
-                bankId: props.bankId || "",
-                accNo: "",
-                accName: "",
+                accId: "",
+                bankId: "",
                 bankBr: "",
+                accName: "",
+                accType: "",
+                accNo: "",
+                logo: false,
             }));
         }
     };
@@ -97,12 +111,13 @@ export default function AddNewBank(props) {
         // ตรวจสอบว่ากรอกครบทุกช่องหรือยัง
         const missingFields = [];
         if (!formData.bankId) missingFields.push("Bank");
+        if (!formData.accType) missingFields.push("Account Type");
         if (!formData.accNo.trim()) missingFields.push("Account No.");
         if (!formData.accName.trim()) missingFields.push("Account Name");
         if (!formData.bankBr.trim()) missingFields.push("Branch");
 
         if (missingFields.length > 0) {
-            setErrorMsg(`กรุณากรอกข้อมูลให้ครบทุกช่อง: ${missingFields.join(", ")}`);
+            setErrorMsg(`Please fill in all the fields : ${missingFields.join(", ")}`);
             return;
         }
 
@@ -110,29 +125,29 @@ export default function AddNewBank(props) {
         setErrorMsg("");
 
         try {
-            const payload = {
+            const payload = {   
+                // accId: Number(formData.accId),
                 bankId: Number(formData.bankId),
-                accNo: formData.accNo.trim(),
-                accName: formData.accName.trim(),
                 bankBr: formData.bankBr.trim(),
-                accType: Number(formData.accType) || 1,
-                logo: Boolean(formData.logo),
+                accName: formData.accName.trim(),
+                accType: Number(formData.accType),
+                accNo: formData.accNo.trim(),
+                logo: false
             };
 
+            console.log("POST /accounts payload:", payload);
             const res = await Axios.post(url + "/accounts", payload);
-            console.log("Account created:", res.data);
-
-            if (typeof props.onSuccess === "function") {
-                props.onSuccess(res.data);
+            if (res.status === 201 || res.status === 200 || res.data === 201) {
+                props.onSuccess?.(res.data); 
+                setIsOpen(false);
             }
-
-            setIsOpen(false);
+           
         } catch (error) {
             console.error("Error creating account:", error);
             const serverMsg =
                 error.response?.data?.message ||
                 (typeof error.response?.data === "string" ? error.response.data : "") ||
-                "ไม่สามารถบันทึกข้อมูลได้ กรุณาตรวจสอบข้อมูลอีกครั้ง";
+                "The data could not be saved.";
             setErrorMsg(serverMsg);
         } finally {
             setIsSubmitting(false); // คืนสถานะปุ่มให้กดใหม่ได้เสมอ
@@ -155,7 +170,7 @@ export default function AddNewBank(props) {
                         {/* Header */}
                         <div className="flex items-center justify-between px-4 py-3 bg-gray-100 border-b">
                             <h3 className="font-semibold text-gray-800 text-sm">
-                                Add Account Book
+                                Add Account Bank
                             </h3>
                             <button
                                 type="button"
@@ -193,19 +208,23 @@ export default function AddNewBank(props) {
                                 </select>
                             </div>
 
-
                             <div>
                                 <label className="block font-medium text-gray-700 mb-1">
-                                    Account No. <span className="text-red-500">*</span>
+                                    Account Type <span className="text-red-500">*</span>
                                 </label>
-                                <input
-                                    type="text"
-                                    name="accNo"
-                                    value={formData.accNo}
+                                <select
+                                    name="accType"
+                                    value={formData.accType}
                                     onChange={handleChange}
-                                    placeholder="เช่น 100-1-06216-2"
-                                    className="w-full border border-gray-300 rounded px-2.5 py-1.5 text-sm"
-                                />
+                                    className="w-full border border-gray-300 rounded px-2.5 py-1.5 bg-white text-sm"
+                                >
+                                    <option value="">-- เลือกประเภทบัญชี --</option>
+                                    {AccountType.map((t, idx) => (
+                                        <option key={t.AccID || idx} value={t.AccID}>
+                                            {t.AccTypeTH}
+                                        </option>
+                                    ))}
+                                </select>
                             </div>
 
                             <div>
@@ -221,6 +240,22 @@ export default function AddNewBank(props) {
                                     className="w-full border border-gray-300 rounded px-2.5 py-1.5 text-sm"
                                 />
                             </div>
+
+                            <div>
+                                <label className="block font-medium text-gray-700 mb-1">
+                                    Account No. <span className="text-red-500">*</span>
+                                </label>
+                                <input
+                                    type="number"
+                                    name="accNo"
+                                    value={formData.accNo}
+                                    onChange={handleChange}
+                                    placeholder="เช่น 100-1-06216-2"
+                                    className="w-full border border-gray-300 rounded px-2.5 py-1.5 text-sm"
+                                />
+                            </div>
+
+                          
 
                             <div>
                                 <label className="block font-medium text-gray-700 mb-1">

@@ -17,6 +17,7 @@ export default function ManageAccounts() {
     const [banks, setbanks] = useState([]);
     const [accounts, setAccounts] = useState([]);
 
+    const [refresh, setRefresh] = useState(0);
    
     const getAccounts = async () => {
         try {
@@ -27,6 +28,11 @@ export default function ManageAccounts() {
         }
     };
 
+    const handleAccountSaved = async (createdAccount) => {
+        //console.log("ค่าที่ได้รับกลับมา:", createdAccount);
+        setRefresh((prev) => prev + 1); // แค่เปลี่ยนตัวเลขเพื่อรีเซ็ต component
+        await getAccounts();
+    };
 
     useEffect(() => { 
         getAccounts();       
@@ -67,7 +73,10 @@ export default function ManageAccounts() {
                         </div>
 
                         <div className="flex justify-end px-4 pt-4">
-                            <AddNewBank />
+                            <AddNewBank
+                                key={refresh}
+                                onSuccess={handleAccountSaved}
+                            />
                         </div>
 
 

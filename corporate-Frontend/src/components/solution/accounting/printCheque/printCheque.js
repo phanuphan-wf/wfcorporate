@@ -17,18 +17,21 @@ function PrintCheque(props) {
   Axios.defaults.headers.common = {
     Authorization: "Bearer " + bearer,
   };
+ 
+  const [banks, setbanks] = useState([
+    {
+      bankID: 1,
+      fullName: "กสิกรไทย",
+      code: "KBank"
+    },
+    {
+       bankID: 5,
+       fullName: "กรุงศรีอยุธยา",
+       code: "BAY"
+    }
+  ]);  
 
-  // --- Demo Data ---
-  const [banks, setbanks] = useState([]);
-
-  const [bankData, setBankData] = useState({
-    bankID: "",
-    fullName: "",
-    code: "",
-  });
-
-  const [selectedBank, setSelectedBank] = useState([]);
-
+  const [selectedBankID, setSelectedBankID] = useState("");
 
   const [accounts, setAccounts] = useState([]);
   const [accountData, setAccountData] = useState({
@@ -39,39 +42,15 @@ function PrintCheque(props) {
   const [selectedAccount, setSelectedAccount] = useState([]);
 
 
-  const getBank = async () => {
-    try {
-      const res = await Axios.get(url + "/banks");
-      setbanks(res.data);
-    } catch (error) {
-      console.error("Error fetching banks:", error);
-    }
-  }
-
   const handleSelectBank = (e) => {
-    const selectedCode = e.target.value;
-    const foundBank = banks.find((item) => item.code === selectedCode);
-    if (foundBank) {
-      setBankData({
-        bankID: foundBank.bankID,
-        fullName: foundBank.fullName,
-        code: foundBank.code,
-      });
-      setSelectedBank(foundBank);
-    } else {
-      setBankData({
-        bankID: "",
-        fullName: "",
-        code: "",
-      });
-      setSelectedBank("");
-    }
+    const value = e.target.value;
+    setSelectedBankID(value);
   };
 
 
   const getAccounts = async () => {
     try {
-      const res = await Axios.get(url + "/accounts");
+      const res = await Axios.get(url + "/accounts?bankId=" + selectedBankID);
       setAccounts(res.data);
     } catch (error) {
       console.error("Error fetching accounts:", error);
@@ -128,10 +107,15 @@ function PrintCheque(props) {
     setSelectedIndex(index);
   };
 
-  useEffect(() => {
-    getBank();
-    getAccounts();
-  }, []);
+  useEffect(() => {  
+    if (selectedBankID) {
+      getAccounts();
+    }else {
+      setSelectedBankID("");
+      setAccounts([]);
+      setBookNo([]);
+    }
+  }, [selectedBankID]);
 
 
   // useEffect(() => {    
@@ -139,16 +123,15 @@ function PrintCheque(props) {
   // }, [bearer]);
 
 
-  // useEffect(() => {
-  //   console.log(bankData);
-  //   console.log("Selected Bank:", selectedBank);
-  // }, [bankData]);
+  useEffect(() => {   
+   // console.log("Selected Bank:", selectedBankID);
+  }, [selectedBankID]);
 
 
-  //useEffect(() => {
-  // console.log(accountData);
-  // console.log("Selected Account:", selectedAccount.accId);
-  //}, [accountData]);
+  useEffect(() => {
+  //console.log(accountData);
+  //console.log("Selected Account:", selectedAccount);
+  }, [accountData]);
 
   useEffect(() => {
     if (accountData?.accId) {
@@ -188,7 +171,7 @@ function PrintCheque(props) {
 
     <dataContext.Provider
       value={{
-        bankDataC: [selectedBank, setSelectedBank],
+        bankDataC: [selectedBankID, setSelectedBankID],
         accountDataC: [selectedAccount, setSelectedAccount],
         selectedBookNoC: [selectedBookNo, setSelectedBookNo],
       }}
@@ -219,14 +202,14 @@ function PrintCheque(props) {
             {/* ฝั่งขวา: เลือกธนาคาร ชิดซ้าย (สัดส่วน 2/3) */}
             <div className="basis-2/3 flex items-center justify-start gap-2">
               <label className="font-medium">Bank : </label>
-              <select
-                value={bankData.code}
+              <select              
+                value={selectedBankID}
                 onChange={handleSelectBank}
                 className="border border-gray-300 rounded px-2 py-1 bg-white w-100 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
               >
                 <option value="">-- เลือกธนาคาร --</option>
                 {banks.map((item, i) => (
-                  <option key={item.bankID || i} value={item.code}>
+                  <option key={item.bankID} value={item.bankID}>
                     {item.fullName}
                   </option>
                 ))}
@@ -250,6 +233,7 @@ function PrintCheque(props) {
                     id="account-select"
                     value={accountData.accId}
                     onChange={handleSelectAccount}
+                    disabled={!selectedBankID}
                     className="bg-white border border-gray-300 text-gray-800 text-sm rounded px-2 py-2 focus:ring-blue-500 focus:border-blue-500 block w-full shadow-sm"
                   >
                     <option value="">-- เลือกบัญชี --</option>
@@ -291,6 +275,7 @@ function PrintCheque(props) {
             {/* ฝั่งขวา: ปุ่ม Add New Book และ Manage Accounts (สัดส่วน 2/3) */}
             <div className="md:col-span-8 flex items-center justify-between pb-0.5">
               <AddNewBook />
+
               <ManageAccounts />
             </div>
 
