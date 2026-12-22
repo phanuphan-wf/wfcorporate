@@ -45,7 +45,6 @@ export default function CommReport(props) {
   const [load, setLoad] = useState(false);
 
   async function getData() {
-    setLoad(true);
     let m1 = document.getElementById("com-month").value;
     let m2 = document.getElementById("com-month2").value;
     let y1 = document.getElementById("com-year").value;
@@ -87,6 +86,7 @@ export default function CommReport(props) {
       m2 +
       "-21";
 
+    setLoad(true);
     try {
       const res = await Axios.get(
         url +
@@ -97,7 +97,8 @@ export default function CommReport(props) {
           "/" +
           filter.sales +
           "/" +
-          filter.acc
+          filter.acc,
+        { params: { zone: filter.zone } }
       );
 
       let dat = res.data;
@@ -108,6 +109,7 @@ export default function CommReport(props) {
       //console.log(dat);
       setData(dat);
     } catch (err) {
+      setData([]);
       alert("Warning! cannot load report data");
     }
   }
@@ -173,6 +175,10 @@ export default function CommReport(props) {
       setLoad(false);
 
       setTrigger(!trigger);
+    } else {
+      setReport([]);
+      setDataCSV([]);
+      setLoad(false);
     }
   }, [data]);
 
@@ -198,11 +204,35 @@ export default function CommReport(props) {
     }
   }, [filterOpen]);
 
-  const initFilter = { exID: "0", sales: "0", acc: "0" };
+  const initFilter = { exID: "0", sales: "0", acc: "0", zone: "0" };
 
   const [filter, setFilter] = useState(initFilter);
 
   const [exhibition, setExhibition] = useState([]);
+  const [zones, setZones] = useState([]);
+  const [zonesLoading, setZonesLoading] = useState(false);
+  const zoneUrl = process.env.REACT_APP_API_URI + process.env.REACT_APP_clr;
+
+  useEffect(() => {
+    let active = true;
+    setZones([]);
+    setZonesLoading(false);
+    if (filter.exID === "0") return;
+
+    setZonesLoading(true);
+    Axios.get(zoneUrl + "/getZone/" + encodeURIComponent(filter.exID))
+      .then((res) => {
+        if (active) setZones(res.data);
+      })
+      .catch(() => {
+        if (active) alert("Cannot load zone data for filter");
+      })
+      .finally(() => {
+        if (active) setZonesLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [filter.exID, zoneUrl]);
 
   const [pastEx, setPastEx] = useState(false);
 
@@ -450,19 +480,21 @@ export default function CommReport(props) {
       <div
         id="collapse"
         className={`${
-          !filterOpen ? "h-0 py-0" : "h-24 border py-2"
+          !filterOpen ? "h-0 py-0" : "h-auto border py-2"
         } transition-all duration-300 ease-in-out w-full overflow-hidden px-3  border-gray-300 rounded-md  my-3`}>
         <div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <label>Exhibition</label>
               <div>
                 <select
                   className="cmb"
                   id="exhibition"
-                  onChange={(e) =>
-                    setFilter({ ...filter, exID: e.target.value })
-                  }
+                  onChange={(e) => {
+                    setZones([]);
+                    setZonesLoading(e.target.value !== "0");
+                    setFilter({ ...filter, exID: e.target.value, zone: "0" });
+                  }}
                   value={filter.exID}>
                   <option value="0">select exhibition</option>
                   {exhibition.length > 0 &&
@@ -485,7 +517,19 @@ export default function CommReport(props) {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor="zone">Zone</label>
+            <select
+              className="cmb disabled:bg-slate-200"
+              id="zone"
+              disabled={filter.exID === "0" || zonesLoading || zones.length === 0}
+              value={filter.zone}
+              onChange={(e) => setFilter({ ...filter, zone: e.target.value })}>
+              <option value="0">{zonesLoading ? "Loading zones..." : "All zones"}</option>
+              {zones.map((z) => (
+                <option key={z.zid} value={z.zid}>{z.zone}</option>
+              ))}
+            </select>
             <label column xs={3} md={2}>
               Sales Name
             </label>
@@ -521,11 +565,16 @@ export default function CommReport(props) {
               </div>
             </div>
           </div>
+          {filter.zone !== "0" && (
+            <p className="mt-1 text-sm text-gray-600">
+              Zone filter includes full customer payments. Customers in multiple zones may appear in each zone report.
+            </p>
+          )}
         </div>
       </div>
       <div>
         <div className="flex justify-end">
-          <button onClick={getData} className="btn-green px-2">
+          <button onClick={getData} disabled={load} className="btn-green px-2">
             Report
           </button>
         </div>
