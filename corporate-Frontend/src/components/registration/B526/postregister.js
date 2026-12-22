@@ -21,6 +21,7 @@ export default function Postregister(props) {
   const url = process.env.REACT_APP_API_URI + process.env.REACT_APP_reg;
 
   const [smsStatus, SetSms] = useState(true);
+  const [reusedRegistration, setReusedRegistration] = useState(false);
 
   const [cookies, setCookie, removeCookie] = useCookies([]);
 
@@ -34,6 +35,12 @@ export default function Postregister(props) {
       .replaceAll("WFEQU", "=");
     const data = CryptoJS.AES.decrypt(param, process.env.REACT_APP_KEY);
     const key = JSON.parse(data.toString(CryptoJS.enc.Utf8));
+
+    // Reused parking coupon registrations keep the original SMS and success page.
+    setReusedRegistration(key.sendSms === false);
+    if (key.sendSms === false) {
+      return;
+    }
 
     const res = await Axios.post(url + "/GetSMS", key);
     if (res.data.code === 0) {
@@ -102,7 +109,7 @@ export default function Postregister(props) {
         ),
       });
     }
-  }, [params.res]);
+  }, [params.res, params.key]);
 
   useEffect(() => {
     if (!smsStatus) {
@@ -150,7 +157,18 @@ export default function Postregister(props) {
       <div className="text-center text-2xl md:text-4xl font-medium my-8">
         {text.header}
       </div>
-      <div className="text-center text-lg">{text.article}</div>
+      <div className="text-center text-lg">
+        {params.res === "success" && reusedRegistration ? (
+          <div>
+            <h4>{t("success.h4")}</h4>
+            <p>
+              <strong>{t("success.pStrongExisting")}</strong>
+            </p>
+          </div>
+        ) : (
+          text.article
+        )}
+      </div>
 
       <div
         onClick={() => {

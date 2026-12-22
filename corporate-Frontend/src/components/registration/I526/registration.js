@@ -24,6 +24,31 @@ export default function Registration(props) {
   const exId = "i526";
   const navigate = useNavigate();
 
+  const [parkingCampaign, setParkingCampaign] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    setParkingCampaign("");
+
+    if (props.preregister && props.campaign) {
+      Axios.get(url + "/ParkingCoupon", {
+        params: { campaign: props.campaign, exID: exId },
+      })
+        .then((res) => {
+          if (active && res.data === true) {
+            setParkingCampaign(props.campaign);
+          }
+        })
+        .catch(() => {
+          // Do not advertise an unverified parking coupon.
+        });
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [props.preregister, props.campaign, exId, url]);
+
   const [modalShow, setModalShow] = useState(false);
 
   const closeModal = () => {
@@ -40,11 +65,13 @@ export default function Registration(props) {
   };
 
   useEffect(() => {
-    if (props.preregister) {
-      setUac({ ...uac, preregist: true, campaign: props.campaign });
-    }
+    setUac((previous) => ({
+      ...previous,
+      preregist: Boolean(props.preregister),
+      campaign: props.preregister ? props.campaign || "" : "",
+    }));
     document.title = "World Fair | Visitor Registration";
-  }, []);
+  }, [props.preregister, props.campaign]);
 
   const initBio = {
     name: "",
@@ -246,7 +273,7 @@ export default function Registration(props) {
           result = true;
           vid = res.data;
 
-          if (vid.visitorID) {
+          if (vid.visitorID && vid.reusedRegistration !== true) {
             let intr = qIntr;
             intr.uid = vid.visitorID.toString();
 
@@ -270,6 +297,7 @@ export default function Registration(props) {
           id: vid.visitorID.toString(),
           preregist: uac.preregist,
           exID: uac.exID,
+          sendSms: vid.sendSms !== false && vid.reusedRegistration !== true,
         };
         let key = CryptoJS.AES.encrypt(
           JSON.stringify(valmoid),
@@ -370,6 +398,16 @@ export default function Registration(props) {
       <div className="text-center text-2xl md:text-3xl font-medium my-10">
         {uac.preregist ? t("pre") : t("title")}
       </div>
+      {uac.preregist &&
+        uac.campaign &&
+        parkingCampaign === uac.campaign &&
+        parkingCampaign === props.campaign && (
+          <div className="w-full md:w-fit mx-auto -mt-5 mb-6">
+            <div className="w-full bg-red-500 text-white text-center text-base md:text-lg font-semibold py-3 px-4 md:px-8 md:rounded-lg">
+              {t("parkingCoupon")}
+            </div>
+          </div>
+        )}
       <RegistInfo bioData={getBio} verify={bioVerify} />
       <Interest intrData={getQItr} verify={intrVerify} />
       <Resident resiData={getResi} />

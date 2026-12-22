@@ -37,6 +37,7 @@
         "time": "10.30-20.30 hrs.",
         "title": "Registration Form",
         "pre": "Preregistration Form",
+        "parkingCoupon": "Claim your free parking coupon",
         "newsaccept": "I agree to receive news from World Fair",
         "acceptterm": "I agree to the terms and conditions of",
         "policy": "Privacy Policy",
@@ -225,7 +226,8 @@
             "success": {
                 "h1": "Registration Successful",
                 "h4": "Thank you for registering to visit our event",
-                "pStrong": "You'll receive an SMS shortly — please show the code to our staff"
+                "pStrong": "You'll receive an SMS shortly — please show the code to our staff",
+                "pStrongExisting": "Please show the SMS you received from your previous registration to our staff."
             },
             "expire": {
                 "h1": "Pre-registration Closed",
@@ -327,6 +329,7 @@
         "time": "10.30-20.30 hrs.",
         "title": "Registration Form",
         "pre": "Preregistration Form",
+        "parkingCoupon": "Claim your free parking coupon",
         "newsaccept": "I agree to receive news from World Fair",
         "acceptterm": "I agree to the terms and conditions of",
         "policy": "Privacy Policy",
@@ -489,7 +492,8 @@
             "success": {
                 "h1": "Registration Successful",
                 "h4": "Thank you for registering to visit our event",
-                "pStrong": "You'll receive an SMS shortly — please show the code to our staff"
+                "pStrong": "You'll receive an SMS shortly — please show the code to our staff",
+                "pStrongExisting": "Please show the SMS you received from your previous registration to our staff."
             },
             "expire": {
                 "h1": "Pre-registration Closed",
