@@ -1,4 +1,4 @@
-import React, { createContext, useEffect, useState } from "react";
+import React, { createContext, useEffect, useRef, useState } from "react";
 import useHeader from "../../hook/useHeader";
 import Axios from "axios";
 import { useParams } from "react-router-dom";
@@ -58,7 +58,12 @@ export default function AddNewSign(props) {
   const nav = useNavigate();
   const { state } = useLocation();
 
-  const navProduct = () => {
+  const wizard = !!state?.customerWizard && !edit;
+  const inputRef = useRef(null);
+  const [draft, setDraft] = useState({ pending: false, valid: true });
+  const [saving, setSaving] = useState(false);
+  const navProduct = async () => {
+    if (saving || (wizard && draft.pending && (!draft.valid || !await inputRef.current?.savePending()))) return;
     nav("/solution/datawarehouse/addnewproduct/" + cusID, { state });
   };
 
@@ -73,6 +78,7 @@ export default function AddNewSign(props) {
         uploadC: [upload, setUpload],
         signnameC: [signname, setSignname],
         editlistC: [editlist, setEditlist],
+        savingSignC: [saving, setSaving],
       }}
     >
       <section id="customer-signname" className="xl:container">
@@ -85,15 +91,22 @@ export default function AddNewSign(props) {
           <div>Customer Name :</div>
           <div>{customer.name}</div>
         </div>
-        <SignInput />
-        <SignList />
+        <div className={wizard ? "border rounded-lg p-3 sm:p-4 mt-4" : ""}>
+          {wizard && <><h2 className="font-medium">Contact Person Details</h2><p className="text-sm text-gray-500">Optional. Leave blank to continue, or use Save &amp; Add Another for multiple contacts.</p></>}
+          <SignInput ref={inputRef} wizard={wizard} onPendingChange={setDraft} />
+        </div>
+        <fieldset disabled={saving} className={wizard ? "border rounded-lg p-3 sm:p-4 mt-4 min-w-0" : "min-w-0"}>
+          <SignList />
+        </fieldset>
         {!edit && (
-          <div className="flex justify-end mt-4">
+          <div className={wizard ? "flex flex-wrap items-center justify-end gap-2 mt-4 pt-3 border-t" : "flex justify-end mt-4"}>
+            {wizard && draft.pending && !draft.valid && <span className="text-sm text-red-600 mr-auto">Name is required before continuing.</span>}
             <button
-              className="btn-primary bg-slate-400 border-slate-400 hover:border-slate-400 hover:bg-white hover:text-slate-400 px-1"
+              className={wizard ? "btn-green px-3 disabled:opacity-50" : "btn-primary bg-slate-400 border-slate-400 hover:border-slate-400 hover:bg-white hover:text-slate-400 px-1"}
+              type="button" disabled={saving || (wizard && draft.pending && !draft.valid)}
               onClick={navProduct}
             >
-              {state?.customerWizard ? "Next / Skip to Products" : "Add Products"}
+              {wizard ? (draft.pending ? "Save & Next" : "Next: Products") : "Add Products"}
             </button>
           </div>
         )}

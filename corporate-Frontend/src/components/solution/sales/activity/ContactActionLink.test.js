@@ -23,3 +23,11 @@ test("mail links use a recipient only and reject unsafe or missing values", () =
   expect(contactHref("email", "contact@example.invalid?bcc=other@example.invalid")).toBeNull();
   expect(contactHref("email", "")).toBeNull();
 });
+
+test("website links open http or https addresses and reject unsafe values", () => {
+  expect(contactHref("web", "www.example.com")).toBe("https://www.example.com/");
+  expect(contactHref("web", "http://example.com/contact")).toBe("http://example.com/contact");
+  expect(contactHref("web", "javascript:alert(1)")).toBeNull();
+  expect(contactHref("web", "https://user:pass@example.com")).toBeNull();
+  expect(contactHref("web", "ไม่ระบุ")).toBeNull();
+});

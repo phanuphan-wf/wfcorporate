@@ -1,4 +1,4 @@
-import React, { createContext, useEffect, useState } from "react";
+import React, { createContext, forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import AddrList from "./addCustomer/addrList";
 import CustomerAddr from "./addCustomer/editAddr";
@@ -7,7 +7,7 @@ import useHeader from "../../hook/useHeader";
 
 export const dataContext = createContext();
 
-export default function EditCustomer(props) {
+const EditCustomer = forwardRef(function EditCustomer(props, ref) {
   const url = process.env.REACT_APP_API_URI + process.env.REACT_APP_ctm;
   const bearer = useHeader();
   Axios.defaults.headers.common = {
@@ -16,9 +16,9 @@ export default function EditCustomer(props) {
 
   const initCustomerA = {
     Street: "",
-    SubDistrict: "0",
-    District: "0",
-    Province: "0",
+    SubDistrict: "",
+    District: "",
+    Province: "",
     Postal: "",
     Tel: "",
     Fax: "",
@@ -70,34 +70,50 @@ export default function EditCustomer(props) {
   }, [customerA.addrID]);
 
   const [aftSubmit, setAftSubmit] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
 
   const submitAddr = async () => {
-    if (customerA.addrID == undefined) {
-      const res = await Axios.post(url + "/addAddr/" + cusID, customerA).then(
-        (r) => {
-          if (r.status === 200) {
-            setCustomerA(initCustomerA);
-            document.getElementById("province").value = "0";
-            document.getElementById("districtcmb").value = "0";
-            document.getElementById("subdistrictcmb").value = "0";
-          }
-        }
-      );
-    } else {
-      const res = await Axios.put(url + "/editAddr/" + cusID, customerA).then(
-        (r) => {
-          if (r.status === 200) {
-            setCustomerA(initCustomerA);
-            document.getElementById("province").value = "0";
-            document.getElementById("districtcmb").value = "0";
-            document.getElementById("subdistrictcmb").value = "0";
-          }
-        }
-      );
+    if (savingRef.current || !cusID) return false;
+    savingRef.current = true;
+    setSaving(true);
+    setError("");
+    setSaved(false);
+    const payload = { ...customerA };
+    for (const key of ["Province", "District", "SubDistrict"]) {
+      if (!payload[key] || payload[key] === "0") payload[key] = "";
     }
-    setAftSubmit(!aftSubmit);
-    setIsEdit(false);
+    try {
+      const config = { headers: { Authorization: "Bearer " + bearer } };
+      if (customerA.addrID == null) await Axios.post(url + "/addAddr/" + cusID, payload, config);
+      else await Axios.put(url + "/editAddr/" + cusID, payload, config);
+      setCustomerA(initCustomerA);
+      setAftSubmit(prev => !prev);
+      setIsEdit(false);
+      setSaved(true);
+      return true;
+    } catch (err) {
+      const status = err.response?.status;
+      const message = typeof err.response?.data === "string" ? err.response.data : err.response?.data?.message;
+      setError(status === 403 ? "You do not have permission to edit this customer address." :
+        status === 404 ? "Customer address not found." : message || `Unable to save customer address${status ? ` (HTTP ${status})` : ""}.`);
+      return false;
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
   };
+  useImperativeHandle(ref, () => ({
+    savePending: async () => {
+      if (savingRef.current) return false;
+      if (!isEdit) return true;
+      // Do not insert a blank address merely because an empty Add panel was opened.
+      if (!customerA.addrID && Object.keys(initCustomerA).every(key => (customerA[key] ?? "") === initCustomerA[key])) return true;
+      return submitAddr();
+    },
+  }));
   useEffect(() => {
     //console.log(customerA);
   }, [customerA]);
@@ -107,6 +123,9 @@ export default function EditCustomer(props) {
       setCustomerA(initCustomerA);
     }
   }, [isEdit]);
+  useEffect(() => {
+    if (isEdit) { setSaved(false); setError(""); }
+  }, [isEdit, customerA.addrID]);
 
   
   return (
@@ -123,6 +142,7 @@ export default function EditCustomer(props) {
             <label htmlFor="customerName">Customer Name :</label>       
               <span>{customerName.name}</span>       
           </div>
+        <fieldset disabled={saving} className="min-w-0">
         <AddrList />
         <div>
           <button
@@ -164,13 +184,18 @@ export default function EditCustomer(props) {
                   } text-white hover:bg-white rounded-md py-1 border`}
                   onClick={submitAddr}
                 >
-                  {customerA.addrID ? "edit Address" : "Add Address"}
+                  {saving ? "Saving..." : customerA.addrID ? "Save Address" : "Add Address"}
                 </button>
               </div>
             </div>
           )}
         </div>
+        </fieldset>
+        {error && <p role="alert" className="text-sm text-red-600 mt-2">{error}</p>}
+        {saved && <p role="status" className="text-sm text-green-700 mt-2">Address saved.</p>}
       </section>
     </dataContext.Provider>
   );
-}
+});
+
+export default EditCustomer;

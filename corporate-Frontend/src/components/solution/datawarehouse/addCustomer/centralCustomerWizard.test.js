@@ -12,7 +12,7 @@ jest.mock("react-router-dom", () => ({
 }));
 jest.mock("../../../hook/useHeader", () => () => "mock-token");
 jest.mock("../../../hook/useAuth", () => ({ useAuth: () => ({ user: mockUser }) }));
-jest.mock("../addNewProduct/productInput", () => () => null);
+jest.mock("../addNewProduct/productInput", () => require("react").forwardRef(() => null));
 jest.mock("../addNewProduct/productList", () => () => null);
 jest.mock("axios", () => ({ __esModule: true, default: { defaults: { headers: {} }, get: jest.fn() } }));
 
@@ -37,7 +37,7 @@ test.each([
 ])("customer wizard return respects the creator role %j", async (user, expectedState) => {
   mockUser = user;
   await act(async () => root.render(<AddNewProduct />));
-  const finish = Array.from(container.querySelectorAll("button")).find(button => button.textContent === "Finish / Skip");
-  act(() => finish.click());
+  const finish = Array.from(container.querySelectorAll("button")).find(button => button.textContent === "Finish");
+  await act(async () => finish.click());
   expect(mockNavigate).toHaveBeenCalledWith("/solution/sales/activity", { replace: true, state: expectedState });
 });

@@ -171,7 +171,7 @@ export default function CustomerInfo() {
               <span>{customerA.tel}</span>
             </div>
             <div className="flex items-start">
-              <div className="mr-2">Fax :</div>
+              <div className="mr-2">LINE :</div>
               <span>{customerA.fax}</span>
             </div>
           </div>

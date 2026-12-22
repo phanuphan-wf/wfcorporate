@@ -1,7 +1,7 @@
 import Axios from "axios";
-import { getExhibitions, getBoothDefaults, getActivityHistory, saveActivity } from "./salesActivityApi";
+import { getExhibitions, getBoothDefaults, getActivityHistory, saveActivity, updateActivity } from "./salesActivityApi";
 
-jest.mock("axios", () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn() } }));
+jest.mock("axios", () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn(), put: jest.fn() } }));
 afterEach(() => jest.resetAllMocks());
 
 test("real exhibition and history endpoints use authenticated requests and server-side filtering", async () => {
@@ -31,4 +31,14 @@ test("save only accepts confirmation matching the sent activity ID", async () =>
     expect.objectContaining({ headers: { Authorization: "Bearer token" } }));
   Axios.post.mockResolvedValueOnce({ data: {} });
   await expect(saveActivity("token", input)).rejects.toThrow("Invalid save response");
+});
+
+test("history update sends PUT for the existing activity ID and validates the confirmation", async () => {
+  const payload = { activityId: "12345678-1234-4234-8234-123456789012", customerId: 123 };
+  Axios.put.mockResolvedValueOnce({ data: { activityId: payload.activityId } });
+  await expect(updateActivity("token", payload)).resolves.toEqual({ activityId: payload.activityId });
+  expect(Axios.put).toHaveBeenCalledWith(expect.stringContaining("/api/salesActivity/" + payload.activityId), payload,
+    expect.objectContaining({ headers: { Authorization: "Bearer token" } }));
+  Axios.put.mockResolvedValueOnce({ data: {} });
+  await expect(updateActivity("token", payload)).rejects.toThrow("Invalid update response");
 });

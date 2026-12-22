@@ -10,6 +10,7 @@ import {
   FiPhone,
   FiSearch,
   FiUser,
+  FiUserPlus,
   FiX,
 } from "react-icons/fi";
 import Axios from "axios";
@@ -20,7 +21,9 @@ import { canAccessSalesActivity } from "./salesAccess";
 import ExhibitionMultiSelect from "./ExhibitionMultiSelect";
 import BoothCountInput from "./BoothCountInput";
 import ModalEditSign from "../../preexhibition/contractReceive/modalEditSign";
+import ModalEditAddr from "../../preexhibition/contractPrint/modalEditAddr";
 import ContactDetailsEditor from "./ContactDetailsEditor";
+import ActivityHistoryEditor from "./ActivityHistoryEditor";
 import ContactActionLink from "./ContactActionLink";
 import CallConfirmation from "./CallConfirmation";
 import DocumentConfirmation from "./DocumentConfirmation";
@@ -43,6 +46,7 @@ import {
   getBoothDefaults,
   getActivityHistory,
   saveActivity,
+  updateActivity,
 } from "./salesActivityApi";
 
 const inputClass =
@@ -117,6 +121,8 @@ export default function SalesActivity() {
   const [lookupKey, setLookupKey] = useState("");
   const [searchMode, setSearchMode] = useState("company");
   const [records, setRecords] = useState([]);
+  const [editingActivity, setEditingActivity] = useState(null);
+  const [historyEditNotice, setHistoryEditNotice] = useState("");
   const [filter, setFilter] = useState("");
   const [exhibitions, setExhibitions] = useState([]);
   const [exhibitionStatus, setExhibitionStatus] = useState("loading");
@@ -138,6 +144,7 @@ export default function SalesActivity() {
   const savingRef = useRef(false);
   const pendingSave = useRef(null);
   const customerId = draft.customer?.id;
+  useEffect(() => { setHistoryEditNotice(""); setEditingActivity(null); }, [customerId]);
   const allowed = canAccessSalesActivity(user);
   useEffect(() => {
     if (!allowed || !bearer) return;
@@ -208,6 +215,9 @@ export default function SalesActivity() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [showContactEditor, setShowContactEditor] = useState(false);
+  const [showCustomerEditor, setShowCustomerEditor] = useState(false);
+  const [refreshingAddress, setRefreshingAddress] = useState(false);
+  const [addressError, setAddressError] = useState("");
   const [refreshingContacts, setRefreshingContacts] = useState(false);
   const [contactError, setContactError] = useState("");
   const [editingContact, setEditingContact] = useState(null);
@@ -308,6 +318,31 @@ export default function SalesActivity() {
   const closeContactEditor = () => {
     setShowContactEditor(false);
     refreshContacts();
+  };
+  const closeCustomerEditor = async () => {
+    setShowCustomerEditor(false);
+    const customerId = draft.customer?.id;
+    if (!customerId) return;
+    setRefreshingAddress(true);
+    setAddressError("");
+    try {
+      const { data } = await Axios.get(url + "/getAddr/" + customerId, {
+        headers: { Authorization: "Bearer " + bearer },
+      });
+      if (!Array.isArray(data)) throw new Error("Invalid address response");
+      const addr = data.find(a => a.useAdd === true);
+      const details = {
+        address: addr ? [addr.street, addr.subDistrict, addr.district, addr.province, addr.postal].filter(v => String(v ?? "").trim()).join(" ") : "",
+        phone: addr?.tel || "", email: addr?.email || "", web: addr?.web || "", line: addr?.fax || "",
+      };
+      setDraft(prev => prev.customer?.id !== customerId ? prev : {
+        ...prev, customer: { ...prev.customer, ...details },
+      });
+    } catch {
+      setAddressError("ไม่สามารถอัปเดตข้อมูลลูกค้าบนหน้าจอได้ กรุณาเปิดแก้ไขอีกครั้ง");
+    } finally {
+      setRefreshingAddress(false);
+    }
   };
   const saveContactDetails = async (values) => {
     const { customerId, person } = editingContact;
@@ -499,12 +534,9 @@ export default function SalesActivity() {
                 </span>
               </div>
               {draft.customer ? (
-                <div className="flex justify-between items-start gap-3 rounded-md border border-green-200 bg-green-50 p-3">
-                  <div className="min-w-0 break-words space-y-1">
-                    <div className="font-medium">{draft.customer.name}</div>
-                    <div className="text-sm text-zinc-600">
-                      แบรนด์: {draft.customer.brand}
-                    </div>
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 rounded-md border border-green-200 bg-green-50 p-3">
+                  <div className="font-medium min-w-0 break-words">{draft.customer.name}</div>
+                  <div className="col-span-2 row-start-2 min-w-0 break-words space-y-1">
                     <div className="text-sm text-zinc-700">
                       ที่อยู่: {draft.customer.address}
                     </div>
@@ -525,6 +557,18 @@ export default function SalesActivity() {
                       />
                     </div>
                     <div className="text-sm text-zinc-700">
+                      Website:{" "}
+                      <ContactActionLink type="web" value={draft.customer.web} />
+                    </div>
+                    <div className="text-sm text-zinc-700">
+                      LINE:{" "}
+                      <ContactActionLink
+                        type="line"
+                        value={draft.customer.line}
+                        onChannel={selectContactChannel}
+                      />
+                    </div>
+                    <div className="text-sm text-zinc-700">
                       {draft.customer.lastBooked
                         ? "งานล่าสุด: " +
                           exhibitionLabel({
@@ -537,11 +581,17 @@ export default function SalesActivity() {
                         : "ยังไม่มีประวัติจองบูธ"}
                     </div>
                   </div>
+                  <div className="col-start-2 row-start-1 shrink-0 flex items-start gap-1">
+                  <button type="button" disabled={refreshingAddress || refreshingContacts}
+                    className="inline-flex items-center gap-1 min-h-[44px] lg:min-h-[30px] px-2 text-xs font-medium text-zinc-700 hover:text-red-600 hover:bg-white/70 rounded disabled:opacity-50"
+                    onClick={() => setShowCustomerEditor(true)}>
+                    <FiEdit2 size={14} aria-hidden="true" /> Edit
+                  </button>
                   <button
                     type="button"
                     aria-label="เปลี่ยนลูกค้า"
-                    disabled={refreshingContacts}
-                    className="min-h-[44px] min-w-[44px] text-zinc-600 flex items-center justify-center"
+                    disabled={refreshingContacts || refreshingAddress}
+                    className="min-h-[44px] min-w-[32px] lg:min-h-[30px] text-zinc-600 flex items-center justify-center"
                     onClick={() => {
                       setDraft((prev) => ({
                         ...prev,
@@ -555,6 +605,7 @@ export default function SalesActivity() {
                       }));
                       setQuery("");
                       setContactError("");
+                      setAddressError("");
                       setFilter("");
                       setPage(1);
                       setRecords([]);
@@ -564,6 +615,7 @@ export default function SalesActivity() {
                     }}>
                     <FiX size={20} />
                   </button>
+                  </div>
                 </div>
               ) : (
                 <div>
@@ -611,6 +663,23 @@ export default function SalesActivity() {
                   </Field>
                   {query.trim() && (
                     <div className="border rounded-md mt-1 divide-y max-h-72 overflow-y-auto">
+                      {lookupKey === currentKey && lookup === "ready" && (
+                        <div className="sticky top-0 z-10 flex justify-end bg-white px-2">
+                          <button
+                            type="button"
+                            className="inline-flex items-center gap-1 min-h-[44px] lg:min-h-[30px] px-2 text-xs font-medium text-green-700 hover:text-green-900 hover:bg-green-50 rounded"
+                            onClick={() =>
+                              nav("/solution/datawarehouse/addnewcustomer", {
+                                state: {
+                                  fromSales: true,
+                                  customerName: searchMode === "company" ? query.trim() : "",
+                                },
+                              })
+                            }>
+                            <FiUserPlus size={14} aria-hidden="true" /> Add new
+                          </button>
+                        </div>
+                      )}
                       {lookupKey === currentKey &&
                       lookup === "ready" &&
                       results.length ? (
@@ -657,27 +726,9 @@ export default function SalesActivity() {
                           ค้นหาไม่สำเร็จ กรุณาลองใหม่
                         </p>
                       ) : lookup === "ready" && lookupKey === currentKey ? (
-                        <div className="p-3 space-y-2">
-                          <p className="text-sm text-zinc-600">
-                            ไม่พบลูกค้าในรายชื่อของคุณ อาจมีอยู่ในระบบแล้ว
-                          </p>
-                          <button
-                            type="button"
-                            className="btn-green"
-                            onClick={() =>
-                              nav("/solution/datawarehouse/addnewcustomer", {
-                                state: {
-                                  fromSales: true,
-                                  customerName:
-                                    searchMode === "company"
-                                      ? query.trim()
-                                      : "",
-                                },
-                              })
-                            }>
-                            + Add New Customer
-                          </button>
-                        </div>
+                        <p className="p-3 text-sm text-zinc-600">
+                          ไม่พบลูกค้าในรายชื่อของคุณ อาจมีอยู่ในระบบแล้ว
+                        </p>
                       ) : (
                         <p className="p-3 text-sm text-zinc-500">
                           {query.trim().length < 2
@@ -696,6 +747,7 @@ export default function SalesActivity() {
                   )}
                 </div>
               )}
+              {addressError && <p role="alert" className="text-xs text-red-600">{addressError}</p>}
               <Field label="ผู้ติดต่อ (ถ้ามี)">
                 <select
                   className={inputClass + " appearance-auto"}
@@ -726,12 +778,11 @@ export default function SalesActivity() {
                   </p>
                   <button
                     type="button"
-                    className="btn-green min-h-[44px] px-3"
+                    className="inline-flex items-center gap-1 min-h-[44px] lg:min-h-[30px] px-2 text-xs font-medium text-green-700 hover:text-green-900 hover:bg-green-50 rounded disabled:opacity-50"
                     disabled={refreshingContacts}
                     onClick={() => setShowContactEditor(true)}>
-                    {draft.customer.contacts.length
-                      ? "Add / Set Contact Person"
-                      : "+ Add Contact Person"}
+                    <FiUserPlus size={14} aria-hidden="true" />
+                    {draft.customer.contacts.length ? "Add / Set Contact Person" : "Add Contact Person"}
                   </button>
                 </div>
               )}
@@ -1088,6 +1139,7 @@ export default function SalesActivity() {
           <h2 className="text-red-600 font-medium">ประวัติการติดต่อ</h2>
           {customerId && <span className="text-sm text-zinc-500">{history.length} ครั้งในหน้านี้</span>}
         </div>
+        {historyEditNotice && <p role="status" className="text-sm text-green-700">{historyEditNotice}</p>}
         <div className="lg:max-w-sm">
           <Field label="แสดงประวัติ">
             <select
@@ -1128,6 +1180,7 @@ export default function SalesActivity() {
                       <FiClock className="shrink-0"/>
                       <span>{r.contactedAt.replace("T", " ")}</span>
                       {isLatest && <span className="text-green-700 font-medium">บันทึกล่าสุด</span>}
+
                     </div>
                     <div className="flex items-center gap-2 text-sm font-semibold text-zinc-800">
                       <ChannelIcon className="shrink-0 text-red-600"/>
@@ -1142,7 +1195,15 @@ export default function SalesActivity() {
                     )}
                   </div>
                   <div className="min-w-0 p-3 sm:p-4 border-t lg:border-t-0 lg:border-l border-zinc-200 space-y-1.5">
-                    <h3 className="text-xs font-medium text-zinc-500">ผลการติดต่อ</h3>
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-xs font-medium text-zinc-500">ผลการติดต่อ</h3>
+                      {r.canEdit === true && Array.isArray(r.editExhibitions) && r.editExhibitions.length > 0 && (
+                        <button type="button" disabled={saving} className="inline-flex shrink-0 items-center gap-1 min-h-[36px] lg:min-h-[28px] px-2 text-xs font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded hover:bg-blue-100 hover:border-blue-300 disabled:opacity-50"
+                          aria-label="แก้ไขประวัติการติดต่อ" onClick={() => { setHistoryEditNotice(""); setEditingActivity(r); }}>
+                          <FiEdit2 size={13} aria-hidden="true"/> Edit
+                        </button>
+                      )}
+                    </div>
                     <p className="text-sm text-zinc-700 whitespace-pre-wrap">
                       <span className="font-semibold text-zinc-900">{r.outcome}</span>
                       {r.note && <span> — {r.note}</span>}
@@ -1225,6 +1286,19 @@ export default function SalesActivity() {
           onClose={() => setEditingContact(null)}
           onSave={saveContactDetails}
         />
+      )}
+      {editingActivity && draft.customer && (
+        <ActivityHistoryEditor key={editingActivity.groupId} record={editingActivity} customer={draft.customer} exhibitions={exhibitions} defaults={defaults.rows}
+          onClose={() => setEditingActivity(null)} onSave={async payload => {
+            await updateActivity(bearer, payload);
+            setEditingActivity(null);
+            setHistoryEditNotice("แก้ไขประวัติการติดต่อเรียบร้อยแล้ว");
+            setPage(1);
+            setReload(n => n + 1);
+          }}/>
+      )}
+      {showCustomerEditor && draft.customer && (
+        <ModalEditAddr show={true} cid={draft.customer.id} onHide={closeCustomerEditor} aftEditSign={closeCustomerEditor} />
       )}
       <ModalEditSign
         show={showContactEditor}

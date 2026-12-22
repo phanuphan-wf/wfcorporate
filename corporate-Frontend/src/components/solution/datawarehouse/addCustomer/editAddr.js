@@ -13,100 +13,47 @@ export default function CustomerAddr(props) {
   const [customerA, setCustomerA] = customerAC;
 
   const [province, setProvince] = useState([]);
-  const getProvince = async () => {
-    const res = await Axios.get(url + "/getProvince").then((r) =>
-      setProvince(r.data)
-    );
-  };
-  useEffect(() => {
-    getProvince();
-  }, []);
-
   const [district, setDistrict] = useState([]);
-  const provinceChange = (p) => {
-    const pdata = province.filter((x) => x.id == p)[0];
-    setCustomerA({ ...customerA, Province: pdata.name, Postal: "" });
-    getDistrict(pdata.id);
-    setSubdistrict([]);
-    document.getElementById("districtcmb").value = "0";
-    document.getElementById("subdistrictcmb").value = "0";
-  };
-
-  const getDistrict = async (d) => {
-    const res = await Axios.get(url + "/getDistrict/" + d).then((r) =>
-      setDistrict(r.data)
-    );
-  };
-
   const [subdistrict, setSubdistrict] = useState([]);
-  const districtChange = (d) => {
-    const ddata = district.filter((x) => x.id == d)[0];
-    setCustomerA({ ...customerA, District: ddata.name, Postal: "" });
-    getSubdistrict(ddata.id);
-    document.getElementById("subdistrictcmb").value = "0";
-  };
-
-  const getSubdistrict = async (s) => {
-    const res = await Axios.get(url + "/getSubDistrict/" + s).then((r) =>
-      setSubdistrict(r.data)
-    );
-  };
-
-  const subdisChange = (s) => {
-    const sdata = subdistrict.filter((x) => x.id == s)[0];
-    console.log(sdata);
-    setCustomerA({
-      ...customerA,
-      SubDistrict: sdata.name,
-      Postal: sdata.zip.toString(),
-    });
-  };
+  const [regionError, setRegionError] = useState("");
+  const selectedProvince = province.find(p => p.name === customerA.Province);
+  const selectedDistrict = district.find(d => d.name === customerA.District);
 
   useEffect(() => {
-    if (province.length && customerA.addrID) {
-      let c = customerA;
-
-      try {
-        document.getElementById("province").value = province.filter(
-          (p) => p.name == c.Province
-        )[0].id;
-
-        getDistrict(province.filter((p) => p.name == c.Province)[0].id);
-      } catch (e) {
-        document.getElementById("province").value = "0";
-      }
-    }
-  }, [province, customerA.addrID]);
-
+    let active = true;
+    Axios.get(url + "/getProvince").then(r => { if (active) setProvince(r.data || []); })
+      .catch(() => { if (active) setRegionError("Unable to load provinces."); });
+    return () => { active = false; };
+  }, [url]);
   useEffect(() => {
-    if (district.length && customerA.addrID) {
-      let c = customerA;
-      try {
-        document.getElementById("districtcmb").value = district.filter(
-          (d) => d.name == c.District
-        )[0].id;
-        getSubdistrict(district.filter((d) => d.name == c.District)[0].id);
-      } catch (e) {
-        document.getElementById("districtcmb").value = "0";
-      }
-    }
-  }, [district]);
-
+    setDistrict([]);
+    setSubdistrict([]);
+    if (!selectedProvince?.id) return;
+    let active = true;
+    Axios.get(url + "/getDistrict/" + selectedProvince.id).then(r => { if (active) setDistrict(r.data || []); })
+      .catch(() => { if (active) setRegionError("Unable to load districts."); });
+    return () => { active = false; };
+  }, [url, selectedProvince?.id]);
   useEffect(() => {
-    if (subdistrict.length && customerA.addrID) {
-      let c = customerA;
-      try {
-        document.getElementById("subdistrictcmb").value = subdistrict.filter(
-          (s) => s.name == c.SubDistrict
-        )[0].id;
-      } catch (e) {
-        document.getElementById("subdistrictcmb").value = "0";
-      }
-    }
-  }, [subdistrict]);
+    setSubdistrict([]);
+    if (!selectedDistrict?.id) return;
+    let active = true;
+    Axios.get(url + "/getSubDistrict/" + selectedDistrict.id).then(r => { if (active) setSubdistrict(r.data || []); })
+      .catch(() => { if (active) setRegionError("Unable to load subdistricts."); });
+    return () => { active = false; };
+  }, [url, selectedDistrict?.id]);
+
+  const regionValue = value => value === "0" ? "" : (value || "");
+  const provinceChange = name => setCustomerA(prev => ({ ...prev, Province: name, District: "", SubDistrict: "", Postal: "" }));
+  const districtChange = name => setCustomerA(prev => ({ ...prev, District: name, SubDistrict: "", Postal: "" }));
+  const subdisChange = name => {
+    const selected = subdistrict.find(s => s.name === name);
+    setCustomerA(prev => ({ ...prev, SubDistrict: name, Postal: selected?.zip?.toString() || "" }));
+  };
 
   return (
     <div id="customer-address" className="mt-2">
+      {regionError && <p role="alert" className="text-xs text-red-600">{regionError}</p>}
       <div className="md:flex items-start gap-2">
         <label htmlFor="street">Address :</label>
         <textarea
@@ -127,13 +74,15 @@ export default function CustomerAddr(props) {
           <select
             id="province"
             className="w-full cmb"
+            value={regionValue(customerA.Province)}
             onChange={(e) => provinceChange(e.target.value)}
           >
-            <option value={"0"} disabled hidden selected>
-              please select Province
-            </option>
-            {province.map((p, i) => (
-              <option value={p.id}>{p.name}</option>
+            <option value="">please select Province</option>
+            {regionValue(customerA.Province) && !province.some(item => item.name === customerA.Province) && (
+              <option value={customerA.Province}>{customerA.Province}</option>
+            )}
+            {province.map(p => (
+              <option key={p.id} value={p.name}>{p.name}</option>
             ))}
           </select>
         </div>
@@ -144,13 +93,15 @@ export default function CustomerAddr(props) {
           <select
             id="districtcmb"
             className="w-full cmb"
+            value={regionValue(customerA.District)}
             onChange={(e) => districtChange(e.target.value)}
           >
-            <option value={"0"} disabled hidden selected>
-              please select District
-            </option>
-            {district.map((d, i) => (
-              <option value={d.id}>{d.name}</option>
+            <option value="">please select District</option>
+            {regionValue(customerA.District) && !district.some(item => item.name === customerA.District) && (
+              <option value={customerA.District}>{customerA.District}</option>
+            )}
+            {district.map(d => (
+              <option key={d.id} value={d.name}>{d.name}</option>
             ))}
           </select>
         </div>
@@ -163,13 +114,15 @@ export default function CustomerAddr(props) {
           <select
             id="subdistrictcmb"
             className="w-full cmb"
+            value={regionValue(customerA.SubDistrict)}
             onChange={(e) => subdisChange(e.target.value)}
           >
-            <option value={"0"} disabled hidden selected>
-              please select Subdistrict
-            </option>
-            {subdistrict.map((s, i) => (
-              <option value={s.id}>{s.name}</option>
+            <option value="">please select Subdistrict</option>
+            {regionValue(customerA.SubDistrict) && !subdistrict.some(item => item.name === customerA.SubDistrict) && (
+              <option value={customerA.SubDistrict}>{customerA.SubDistrict}</option>
+            )}
+            {subdistrict.map(s => (
+              <option key={s.id} value={s.name}>{s.name}</option>
             ))}
           </select>
         </div>
@@ -230,11 +183,11 @@ export default function CustomerAddr(props) {
           />
         </div>
         <div className="flex items-center gap-2 md:flex-auto max-md:w-full">
-          <label htmlFor="line" className="min-w-fit">
+          <label htmlFor="website" className="min-w-fit">
             Website :
           </label>
           <input
-            id="line"
+            id="website"
             className="w-full"
             onChange={(e) =>
               setCustomerA({ ...customerA, web: e.target.value })

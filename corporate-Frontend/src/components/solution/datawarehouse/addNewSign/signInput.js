@@ -1,11 +1,17 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { forwardRef, useContext, useEffect, useImperativeHandle, useRef, useState } from "react";
 import Axios from "axios";
 import useHeader from "../../../hook/useHeader";
 import { dataContext } from "../addNewSign";
 
-export default function SignInput(props) {
-  const { cusID, uploadC, signnameC, editlistC } = useContext(dataContext);
-  const [upload, setUpload] = uploadC;
+export default forwardRef(function SignInput(props, ref) {
+  const { cusID, uploadC, signnameC, editlistC, savingSignC } = useContext(dataContext);
+  const [, setUpload] = uploadC;
+  const localSaving = useState(false);
+  const [saving, setSaving] = savingSignC || localSaving;
+  const savingRef = useRef(false);
+  const signatureInput = useRef(null);
+  const pictureInput = useRef(null);
+  const [error, setError] = useState("");
 
   const url = process.env.REACT_APP_API_URI + process.env.REACT_APP_ctm;
   const bearer = useHeader();
@@ -36,35 +42,46 @@ export default function SignInput(props) {
     setSignname(initSignname);
     setSignature({});
     setPicture({});
-    document.getElementById("signPix").value = "";
-    document.getElementById("cusPix").value = "";
+    if (signatureInput.current) signatureInput.current.value = "";
+    if (pictureInput.current) pictureInput.current.value = "";
+    setEditlist(false);
+    setError("");
   };
 
   const addSignname = async () => {
+    if (savingRef.current) return false;
+    if (props.wizard && !String(signname.name ?? "").trim()) {
+      setError("Name is required.");
+      return false;
+    }
+    if (!cusID) {
+      setError("Customer is not ready.");
+      return false;
+    }
     if (signature.file != undefined) {
       if (signature.type != ".jpg") {
         alert('Please upload signature file "jpg" format only');
-        return;
+        return false;
       }
       if (signature.size > 110000) {
         alert("Please upload file size not exceed 100KB");
-        return;
+        return false;
       }
     }
 
     if (picture.file != undefined) {
       if (picture.type != ".jpg") {
         alert('Please upload signature file "jpg" format only');
-        return;
+        return false;
       }
       if (picture.size > 520000) {
         alert("Please upload file size not exceed 500KB");
-        return;
+        return false;
       }
     }
-    const p = signname.signature;
     let data = {
       ...signname,
+      name: props.wizard ? signname.name.trim() : signname.name,
       line: (signname.line ?? "").trim() || null,
       email: (signname.email ?? "").trim() || null,
     };
@@ -82,46 +99,35 @@ export default function SignInput(props) {
         ? signname.picture
         : "0";
 
-    //console.log(data);
-
-    if (!editlist) {
-      try {
-        const res = await Axios.post(url + "/addSignname", data).then((r) => {
-          if (r.status == 200) {
-            if (signature.file != undefined) {
-              uploadPic(
-                signature.file,
-                signature.p_name + signature.type,
-                "solution-signature"
-              );
-            }
+    savingRef.current = true;
+    setSaving(true);
+    setError("");
+    try {
+      const response = editlist
+        ? await Axios.put(url + "/editSignname", data)
+        : await Axios.post(url + "/addSignname", data);
+      if (!(response.status >= 200 && response.status < 300)) throw new Error("Unexpected save response");
+      clearData();
+      setUpload(prev => !prev);
+      if (signature.file) {
+        try {
+          await uploadPic(signature.file, signature.p_name + signature.type, "solution-signature");
+          if (editlist && signname.signature && String(signname.signature) !== "0" && signname.signature !== data.signature) {
+            await deletePic(signname.signature + ".jpg", "solution-signature");
           }
-        });
-        clearData();
-        setUpload(!upload);
-      } catch (err) {
-        alert("Error! - add new signname data code: " + err.response.status);
+        } catch {
+          setError("Contact was saved, but its signature could not be updated. Please edit the contact instead of adding it again.");
+          return false;
+        }
       }
-    } else {
-      try {
-        const res = await Axios.put(url + "/editSignname", data).then((r) => {
-          if (r.status == 200) {
-            if (signature.file != undefined) {
-              deletePic(signname.signature + ".jpg", "solution-signature");
-              uploadPic(
-                signature.file,
-                signature.p_name + signature.type,
-                "solution-signature"
-              );
-            }
-          }
-        });
-        clearData();
-        setUpload(!upload);
-        setEditlist(false);
-      } catch (err) {
-        alert("Error! - edit signname data code: " + err.response.status);
-      }
+      return true;
+    } catch (err) {
+      const status = err.response?.status;
+      setError(`Unable to save contact${status ? ` (HTTP ${status})` : ""}.`);
+      return false;
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
   };
 
@@ -143,7 +149,7 @@ export default function SignInput(props) {
   async function deletePic(name, folder) {
     const containerName = folder;
 
-    let key = process.env.REACT_APP_sol_product;
+    let key = process.env.REACT_APP_sol_sign;
 
     const blobService = new BlobServiceClient(
       `https://worldfair.blob.core.windows.net/?${key}`
@@ -161,39 +167,32 @@ export default function SignInput(props) {
   const [editlist, setEditlist] = editlistC;
 
   useEffect(() => {
-    //console.log(signature);
-  }, [signature]);
-
-  /* covert แล้ว ติด promise เรียก file ไม่ได้
-
-  const convertImg = async (url) => {
-    const res = await fetch(url)
-      .then((r) => r.blob())
-      .then((b) => {
-        const file = new File([b], signname.signature + ".jpg", {
-          type: b.type,
-        });
-        return file;
-      });
-  };
-  */
-
-  useEffect(() => {
     if (!editlist) {
-      clearData();
+      setSignature({});
+      setPicture({});
+      if (signatureInput.current) signatureInput.current.value = "";
+      if (pictureInput.current) pictureInput.current.value = "";
     }
   }, [editlist]);
 
+  const pending = editlist || [signname.name, signname.position, signname.tel, signname.personalID, signname.line, signname.email].some(value => String(value ?? "").trim()) || !!signature.file || !!picture.file;
+  const valid = !pending || !!String(signname.name ?? "").trim();
+  useEffect(() => {
+    props.onPendingChange?.({ pending, valid });
+  }, [pending, valid, props.onPendingChange]);
+  useImperativeHandle(ref, () => ({ savePending: () => pending ? addSignname() : Promise.resolve(true) }));
+
   return (
-    <div id="signName" className="mt-4">
+    <fieldset disabled={saving} id="signName" className="mt-4 min-w-0">
       <div className=" flex justify-between max-md:flex-wrap items-start">
         <div id="sign-input" className="flex flex-col gap-2">
           <div className="sm:flex items-center gap-2">
             <label htmlFor="name" className="block">
-              Name :
+              Name{props.wizard ? " *" : ""} :
             </label>
             <input
               id="name"
+              required={props.wizard}
               onChange={(e) =>
                 setSignname({ ...signname, name: e.target.value })
               }
@@ -272,10 +271,11 @@ export default function SignInput(props) {
             </label>
             <input
               id="signPix"
+              ref={signatureInput}
               type="file"
               className="text-sm border-[#b3b3b3]"
               onChange={(e) =>
-                setSignature({
+                setSignature(e.target.files[0] ? {
                   ...signature,
                   name: e.target.files[0].name,
                   file: e.target.files[0],
@@ -284,7 +284,7 @@ export default function SignInput(props) {
                   type: e.target.files[0].name.substring(
                     e.target.files[0].name.lastIndexOf(".")
                   ),
-                })
+                } : {})
               }
             />
           </div>
@@ -294,10 +294,11 @@ export default function SignInput(props) {
             </label>
             <input
               id="cusPix"
+              ref={pictureInput}
               type="file"
               className="text-sm border-[#b3b3b3]"
               onChange={(e) =>
-                setPicture({
+                setPicture(e.target.files[0] ? {
                   ...picture,
                   name: e.target.files[0].name,
                   file: e.target.files[0],
@@ -306,7 +307,7 @@ export default function SignInput(props) {
                   type: e.target.files[0].name.substring(
                     e.target.files[0].name.lastIndexOf(".")
                   ),
-                })
+                } : {})
               }
             />
           </div>
@@ -354,21 +355,23 @@ export default function SignInput(props) {
           </div>
         )}
       </div>
+      {error && <p role="alert" className="text-sm text-red-600 mt-2">{error}</p>}
       <div className="w-full flex justify-between mt-2">
-        <button className="btn-primary px-2" onClick={clearData}>
+        <button type="button" className="btn-primary px-2" onClick={clearData}>
           Clear Data
         </button>
         <button
-          className={`btn-green px-3 ${
-            editlist
+          className={`${props.wizard ? "border border-blue-300 text-blue-700 rounded-md hover:bg-blue-50 disabled:opacity-50 py-1" : "btn-green"} px-3 ${
+            !props.wizard && editlist
               ? "border-yellow-500 bg-yellow-500 hover:border-yellow-500 hover:text-yellow-500"
               : ""
           }`}
+          type="button" disabled={saving || !cusID || (props.wizard && (!pending || !valid))}
           onClick={() => addSignname()}
         >
-          {!editlist ? "Submit" : "Edit Data"}
+          {saving ? "Saving..." : editlist ? (props.wizard ? "Save Changes" : "Edit Data") : (props.wizard ? "Save & Add Another" : "Submit")}
         </button>
       </div>
-    </div>
+    </fieldset>
   );
-}
+});

@@ -1,4 +1,4 @@
-import { getBoothDefaults, getActivityHistory, getExhibitions, saveActivity } from "./salesActivityApi";
+import { getBoothDefaults, getActivityHistory, getExhibitions, saveActivity, updateActivity } from "./salesActivityApi";
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { Simulate } from "react-dom/test-utils";
@@ -16,12 +16,17 @@ jest.mock("../../preexhibition/contractReceive/modalEditSign", () => ({ show, ci
     <button type="button" onClick={aftEditSign}>Finish contact</button>
   </div> : null
 );
+jest.mock("../../preexhibition/contractPrint/modalEditAddr", () => ({ show, cid, aftEditSign }) =>
+  show ? <div role="dialog" data-customer={cid}>
+    <button type="button" onClick={aftEditSign}>Finish address</button>
+  </div> : null
+);
 jest.mock("../../../hook/useHeader", () => () => "mock-token");
 jest.mock("../../../hook/useAuth", () => ({ useAuth: () => ({ user: { Dept: 2, ALevel: 2, name: "Sales" } }) }));
 jest.mock("axios", () => ({ __esModule: true, default: { get: jest.fn(), put: jest.fn() } }));
 
 jest.mock("./salesActivityApi", () => ({
-  getExhibitions: jest.fn(), getBoothDefaults: jest.fn(), getActivityHistory: jest.fn(), saveActivity: jest.fn(),
+  getExhibitions: jest.fn(), getBoothDefaults: jest.fn(), getActivityHistory: jest.fn(), saveActivity: jest.fn(), updateActivity: jest.fn(),
 }));
 
 let container, root;
@@ -67,7 +72,7 @@ test("empty owned-customer search suggests add and prefills company name", async
     params: { q: "Example", mode: "company" },
     headers: { Authorization: "Bearer mock-token" },
   });
-  const button = Array.from(container.querySelectorAll("button")).find(b => b.textContent.includes("Add New Customer"));
+  const button = Array.from(container.querySelectorAll("button")).find(b => b.textContent.trim() === "Add new");
   expect(button).toBeTruthy();
   act(() => button.click());
   expect(mockNavigate).toHaveBeenCalledWith("/solution/datawarehouse/addnewcustomer",
@@ -78,21 +83,50 @@ test("server lookup failure does not offer new customer", async () => {
   Axios.get.mockRejectedValue(new Error("network error"));
   await search("Example");
   expect(container.textContent).toContain("ค้นหาไม่สำเร็จ");
-  expect(container.textContent).not.toContain("Add New Customer");
+  expect(container.textContent).not.toContain("Add new");
+});
+
+test("similar customer names do not prevent opening the new customer form", async () => {
+  Axios.get.mockResolvedValue({ data: [{ customer: {
+    id: "1", name: "Example Ltd", address: "Bangkok", contacts: [],
+  }, contact: null }] });
+  await search("Example");
+  expect(container.textContent).toContain("Example Ltd");
+  const buttons = Array.from(container.querySelectorAll("button")).filter(b => b.textContent.trim() === "Add new");
+  expect(buttons).toHaveLength(1);
+  act(() => buttons[0].click());
+  expect(mockNavigate).toHaveBeenCalledWith("/solution/datawarehouse/addnewcustomer",
+    { state: { fromSales: true, customerName: "Example" } });
+});
+
+test("adding during a person search leaves the company name blank", async () => {
+  act(() => Array.from(container.querySelectorAll("button")).find(b => b.textContent === "ชื่อบุคคล").click());
+  await search("Example Person");
+  act(() => Array.from(container.querySelectorAll("button")).find(b => b.textContent.trim() === "Add new").click());
+  expect(mockNavigate).toHaveBeenCalledWith("/solution/datawarehouse/addnewcustomer",
+    { state: { fromSales: true, customerName: "" } });
 });
 
 test("contact details are shown after selecting a company, not in company search", async () => {
   Axios.get.mockResolvedValue({ data: [{ customer: {
-    id: "1", name: "Example Ltd", address: "Bangkok", phone: "02-1234567", email: "sales@example.invalid",
+    id: "1", name: "Example Ltd", brand: "Example Brand", address: "Bangkok", phone: "02-1234567", email: "sales@example.invalid", web: "www.example.com", line: "@example_company",
     contacts: [{ id: "9", name: "Example Person", position: "Manager", phone: "081-1234567" }]
   }, contact: null }] });
   await search("Example");
   expect(container.textContent).toContain("Example Ltd");
   expect(container.textContent).not.toContain("02-1234567");
   expect(container.textContent).not.toContain("sales@example.invalid");
+  expect(container.textContent).not.toContain("www.example.com");
+  expect(container.textContent).not.toContain("@example_company");
   await act(async () => Array.from(container.querySelectorAll("button")).find(b => b.textContent.includes("Example Ltd")).click());
   expect(container.textContent).toContain("02-1234567");
   expect(container.textContent).toContain("sales@example.invalid");
+  expect(container.textContent).not.toContain("Example Brand");
+  expect(container.querySelector('a[href="https://www.example.com/"]').target).toBe("_blank");
+  const companyLine = container.querySelector('a[href="https://line.me/R/ti/p/%40example_company"]');
+  expect(companyLine.target).toBe("_blank");
+  act(() => Simulate.click(companyLine, { preventDefault: () => {} }));
+  expect(Array.from(container.querySelectorAll("button")).find(b => b.textContent === "LINE").getAttribute("aria-pressed")).toBe("true");
 });
 
 
@@ -153,7 +187,7 @@ test("company with no contacts can add one without leaving the activity draft", 
   expect(container.textContent).toContain("บริษัทยังไม่มีรายชื่อผู้ติดต่อ");
   const channel = Array.from(container.querySelectorAll("button")).find(b => b.textContent === "LINE");
   act(() => channel.click());
-  await selectCustomer("+ Add Contact Person");
+  await selectCustomer("Add Contact Person");
   const dialog = container.querySelector('[role="dialog"]');
   expect(dialog.getAttribute("data-customer")).toBe("1");
   expect(dialog.closest("form")).toBeNull();
@@ -173,11 +207,36 @@ test("closing contact editor without inserting leaves contact blank and add butt
   Axios.get.mockResolvedValue({ data: [{ customer: { ...companyWithRoles, contacts: [] }, contact: null }] });
   await search("Example");
   await selectCustomer("Example Ltd");
-  await selectCustomer("+ Add Contact Person");
+  await selectCustomer("Add Contact Person");
   Axios.get.mockResolvedValueOnce({ data: [] });
   await act(async () => Array.from(container.querySelectorAll("button")).find(b => b.textContent === "Cancel contact").click());
   expect(container.textContent).toContain("บริษัทยังไม่มีรายชื่อผู้ติดต่อ");
-  expect(container.textContent).toContain("+ Add Contact Person");
+  expect(container.textContent).toContain("Add Contact Person");
+});
+
+test("editing company details refreshes the primary address without losing the sales draft", async () => {
+  Axios.get.mockResolvedValue({ data: [{ customer: companyWithRoles, contact: null }] });
+  await search("Example");
+  await selectCustomer("Example Ltd");
+  const channel = Array.from(container.querySelectorAll("button")).find(b => b.textContent === "LINE");
+  act(() => channel.click());
+  await act(async () => Array.from(container.querySelectorAll("button")).find(b => b.textContent.trim() === "Edit").click());
+  const dialog = container.querySelector('[role="dialog"]');
+  expect(dialog.getAttribute("data-customer")).toBe("1");
+  expect(dialog.closest("form")).toBeNull();
+  Axios.get.mockResolvedValueOnce({ data: [
+    { useAdd: false, street: "Tax address" },
+    { useAdd: true, street: "New address", province: "Bangkok", tel: "021234567", email: "new@example.com", web: "example.com", fax: "@newcompany" },
+  ] });
+  await act(async () => dialog.querySelector("button").click());
+  expect(Axios.get).toHaveBeenLastCalledWith(expect.stringContaining("/getAddr/1"), { headers: { Authorization: "Bearer mock-token" } });
+  expect(container.textContent).toContain("New address Bangkok");
+  expect(container.textContent).not.toContain("Tax address");
+  expect(container.textContent).toContain("@newcompany");
+  expect(container.textContent).toContain("new@example.com");
+  expect(contactSelect().value).toBe("10");
+  expect(channel.getAttribute("aria-pressed")).toBe("true");
+  expect(mockNavigate).not.toHaveBeenCalled();
 });
 
 
@@ -541,4 +600,51 @@ test("history shows only persisted document confirmation and distinguishes quote
   expect(rows[0].textContent).toContain("กดเปิดหน้าใบเสนอราคา · 2026-12-14 15:00");
   expect(rows[1].textContent).toContain("กดเปิดหน้าพิมพ์สัญญา");
   expect(rows[2].textContent).not.toContain("กดเปิดหน้า");
+});
+
+const historyEditRow = {
+  id: "own-I001", groupId: "12345678-1234-4234-8234-123456789012", customer: companyWithRoles,
+  contact: "10", contactedAt: "2026-12-14T14:00", channel: "LINE", outcome: "รอพิจารณา", note: "Original note",
+  exhibitionId: "I001", expected: 1, proposed: 2, canEdit: true,
+  editExhibitions: [{ exhibitionId: "I001", expected: 1, proposed: 2 }, { exhibitionId: "I003", expected: 3, proposed: 4 }],
+};
+async function openHistoryEditor(row) {
+  Axios.get.mockResolvedValue({ data: [{ customer: companyWithRoles, contact: null }] });
+  getActivityHistory.mockResolvedValue({ rows: [row, { ...row, id: "other", groupId: "other", canEdit: false, editExhibitions: null, saleName: "Other Salesperson" }], hasMore: false });
+  await search("Example");
+  await selectCustomer("Example Ltd");
+  const buttons = container.querySelectorAll('button[aria-label="แก้ไขประวัติการติดต่อ"]');
+  expect(buttons).toHaveLength(1);
+  expect(buttons[0].parentElement.querySelector("h3").textContent).toBe("ผลการติดต่อ");
+  expect(buttons[0].className).toContain("text-blue-700");
+  await act(async () => buttons[0].click());
+  return container.querySelector('[role="dialog"]');
+}
+
+test("only the original author can edit and editing a filtered row retains all exhibitions", async () => {
+  const dialog = await openHistoryEditor(historyEditRow);
+  expect(dialog.textContent).toContain("Past Exhibition");
+  act(() => { const note = dialog.querySelector("textarea"); note.value = "Updated note"; Simulate.change(note); });
+  updateActivity.mockResolvedValueOnce({ activityId: historyEditRow.groupId });
+  await act(async () => Simulate.submit(dialog.querySelector("form")));
+  expect(updateActivity).toHaveBeenCalledWith("mock-token", expect.objectContaining({ activityId: historyEditRow.groupId, customerId: 1, note: "Updated note", exhibitions: [
+    { exhibitionId: "I001", expectedBooths: 1, proposedBooths: 2 }, { exhibitionId: "I003", expectedBooths: 3, proposedBooths: 4 },
+  ] }));
+  expect(saveActivity).not.toHaveBeenCalled();
+  expect(container.textContent).toContain("แก้ไขประวัติการติดต่อเรียบร้อยแล้ว");
+  expect(container.querySelector('[role="dialog"]')).toBeNull();
+  expect(contactSelect().value).toBe("10");
+  expect(mockNavigate).not.toHaveBeenCalled();
+});
+
+test("document history locks outcome and exhibition, and failed edits retain the form", async () => {
+  const dialog = await openHistoryEditor({ ...historyEditRow, documentAction: 1, outcome: "ขอใบเสนอราคา", editExhibitions: [historyEditRow.editExhibitions[0]] });
+  const outcome = Array.from(dialog.querySelectorAll("select")).find(s => s.value === "ขอใบเสนอราคา");
+  expect(outcome.disabled).toBe(true);
+  expect(dialog.querySelector('button[aria-controls]')).toBeNull();
+  updateActivity.mockRejectedValueOnce({ response: { status: 403 } });
+  await act(async () => Simulate.submit(dialog.querySelector("form")));
+  expect(dialog.textContent).toContain("ไม่มีสิทธิ์แก้ไขรายการนี้");
+  expect(container.querySelector('[role="dialog"]')).toBeTruthy();
+  expect(updateActivity.mock.calls[0][1]).not.toHaveProperty("documentAction");
 });

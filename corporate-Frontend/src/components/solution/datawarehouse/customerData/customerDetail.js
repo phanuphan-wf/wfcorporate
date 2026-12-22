@@ -203,7 +203,7 @@ export default function CustomerDetail() {
                 <span>{mainAddr?.tel || "-"}</span>
               </div>
               <div className="flex gap-2">
-                <span className="font-semibold w-24">โทรสาร :</span>
+                <span className="font-semibold w-24">LINE :</span>
                 <span>{mainAddr?.fax || "-"}</span>
               </div>
 
@@ -261,7 +261,7 @@ export default function CustomerDetail() {
                 <span>{taxAddr?.tel || "-"}</span>
               </div>
               <div className="flex gap-2">
-                <span className="font-semibold w-24">โทรสาร :</span>
+                <span className="font-semibold w-24">LINE :</span>
                 <span>{taxAddr?.fax || "-"}</span>
               </div>
 

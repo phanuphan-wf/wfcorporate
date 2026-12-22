@@ -19,6 +19,14 @@ export function contactHref(type, value) {
     return "mailto:" + encodeURIComponent(text).replace(/%40/g, "@");
   }
 
+  if (type === "web") {
+    if (/\s/.test(text) || (!/^https?:\/\//i.test(text) && !/^[\w\u0080-\uFFFF-]+(?:\.[\w\u0080-\uFFFF-]+)+(?:[/:?#]|$)/.test(text))) return null;
+    try {
+      const url = new URL(/^https?:\/\//i.test(text) ? text : "https://" + text);
+      return !url.username && !url.password && url.hostname.includes(".") ? url.href : null;
+    } catch { return null; }
+  }
+
   if (type === "line") {
     // Existing LINE invite links can also be used, but never navigate to arbitrary saved URLs.
     if (/^https:\/\//i.test(text)) {
@@ -59,9 +67,9 @@ export default function ContactActionLink({ type, value, onChannel, onRequestCal
             {entry}
           </button>
         ) : href ? (
-          <a href={href} onClick={() => onChannel(channelByType[type])}
-            target={type === "line" ? "_blank" : undefined}
-            rel={type === "line" ? "noopener noreferrer" : undefined}
+          <a href={href} onClick={() => { if (channelByType[type]) onChannel?.(channelByType[type]); }}
+            target={type === "line" || type === "web" ? "_blank" : undefined}
+            rel={type === "line" || type === "web" ? "noopener noreferrer" : undefined}
             className={"font-medium underline underline-offset-2 " + (type === "line" ? "text-green-700 hover:text-green-900" : "text-sky-700 hover:text-sky-900")}>
             {entry}
           </a>

@@ -23,3 +23,8 @@ export const saveActivity = async (bearer, payload) => {
   if (data?.activityId?.toLowerCase() !== payload.activityId.toLowerCase()) throw new Error("Invalid save response");
   return data;
 };
+export const updateActivity = async (bearer, payload) => {
+  const { data } = await Axios.put(base() + "/" + encodeURIComponent(payload.activityId), payload, config(bearer));
+  if (data?.activityId?.toLowerCase() !== payload.activityId.toLowerCase()) throw new Error("Invalid update response");
+  return data;
+};

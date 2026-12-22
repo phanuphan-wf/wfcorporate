@@ -1,4 +1,4 @@
-import React, { createContext, useEffect, useState } from "react";
+import React, { createContext, useEffect, useRef, useState } from "react";
 import useHeader from "../../hook/useHeader";
 import { useAuth } from "../../hook/useAuth";
 import Axios from "axios";
@@ -49,11 +49,19 @@ export default function AddNewProduct(props) {
   }, [cusID]);
 
   const [upload, setUpload] = useState(false);
+  const [savingProduct, setSavingProduct] = useState(false);
+  const [savedProduct, setSavedProduct] = useState(null);
 
   const nav = useNavigate();
   const { state } = useLocation();
 
-  const finishWizard = () => {
+  const wizard = !!state?.customerWizard && !!cid && !props.edit;
+  const inputRef = useRef(null);
+  const [draft, setDraft] = useState({ pending: false, valid: true });
+  const canContinue = async () => !savingProduct && (!wizard || !draft.pending || (draft.valid && await inputRef.current?.savePending()));
+
+  const finishWizard = async () => {
+    if (!await canContinue()) return;
     const centralCustomer = Number(user?.Dept) === 2 && Number(user?.ALevel) === 1;
     nav(state.fromSales ? "/solution/sales/activity" : "/solution/datawarehouse/addnewcustomer", {
       replace: true,
@@ -61,7 +69,8 @@ export default function AddNewProduct(props) {
     });
   };
 
-  const navSignname = () => {
+  const navSignname = async () => {
+    if (!await canContinue()) return;
     nav("/solution/datawarehouse/addnewsign/" + cusID, { state });
   };
 
@@ -81,6 +90,8 @@ export default function AddNewProduct(props) {
         cusIDC: [cusID, setCusID],
         uploadC: [upload, setUpload],
         productC: [product, setProduct],
+        savingProductC: [savingProduct, setSavingProduct],
+        savedProductC: [savedProduct, setSavedProduct],
       }}
     >
       <section id="customer-signname" className="xl:container">
@@ -93,17 +104,24 @@ export default function AddNewProduct(props) {
           <div>Customer Name :</div>
           <div>{customer.name}</div>
         </div>
-        <ProductInput />
-        <ProductList />
+        <div className={wizard ? "border rounded-lg p-3 sm:p-4 mt-4" : ""}>
+          {wizard && <><h2 className="font-medium">Product Details</h2><p className="text-sm text-gray-500">Optional. Leave blank to continue, or use Save &amp; Add Another for multiple products.</p></>}
+          <ProductInput ref={inputRef} wizard={wizard} onPendingChange={setDraft} />
+        </div>
+        <div className={wizard ? "border rounded-lg p-3 sm:p-4 mt-4" : ""}>
+          <ProductList />
+        </div>
         {cid != undefined && (
-          <div className="flex justify-end mt-4">
+          <div className={wizard ? "flex flex-wrap items-center justify-end gap-2 mt-4 pt-3 border-t" : "flex justify-end mt-4"}>
+            {wizard && draft.pending && !draft.valid && <span className="text-sm text-red-600 mr-auto">Product name is required before continuing.</span>}
             <button
               className="btn-primary bg-slate-400 border-slate-400 hover:border-slate-400 hover:bg-white hover:text-slate-400 px-1"
+              type="button" disabled={savingProduct || (wizard && draft.pending && !draft.valid)}
               onClick={navSignname}
             >
-              {state?.customerWizard ? "Back to Contact Person" : "Add Sign Person"}
+              {wizard ? (draft.pending ? "Save & Back" : "Back to Contact Person") : "Add Sign Person"}
             </button>
-            {state?.customerWizard && <button className="btn-green ml-2" onClick={finishWizard}>Finish / Skip</button>}
+            {wizard && <button className="btn-green px-3 disabled:opacity-50" type="button" disabled={savingProduct || (wizard && draft.pending && !draft.valid)} onClick={finishWizard}>{draft.pending ? "Save & Finish" : "Finish"}</button>}
           </div>
         )}
       </section>

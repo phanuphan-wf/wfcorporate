@@ -255,13 +255,13 @@ const ContractCompany = (props) => {
         </div>
         <div className="flex items-center">
           <label htmlFor="txt-fax" className="mr-3">
-            โทรสาร
+            LINE
           </label>
           <input
             type="text"
             id="txt-fax"
             className="w-[250px]"
-            placeholder="facsimile"
+            placeholder="LINE ID"
             value={contract.fax}
             onChange={(e) => setContract({ ...contract, fax: e.target.value })}
           />
