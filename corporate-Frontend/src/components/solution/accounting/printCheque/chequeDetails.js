@@ -18,6 +18,25 @@ export default function ChequeDetails({ currentCheque, onPrintCheck, onPreview, 
   const [amountText, setAmountText] = useState("250,000.00");
   const [memo, setMemo] = useState("");
 
+  const [chequeDetail, setChequeDetail] = useState({
+        chequeId: "",
+        chequeNo: "",
+        status: "",
+        pendingAttemptId : "",
+        chequeDate: "",
+        supplierId: "",
+        payee: "",
+        amount: "",
+        acPayee: "",
+        bearer: "",
+        memo: "",
+  });
+  const [chequeData,setChequeData] = useState(chequeDetail);
+  
+  const [chequeSelected,setChequeSelected] = useState("");
+
+  //console.log(chequeData);
+
   // อัปเดตข้อมูลในฟอร์มอัตโนมัติเมื่อผู้ใช้คลิกเลือกใบเช็คใบอื่นจากตารางฝั่งซ้าย
   useEffect(() => {
     if (currentCheque) {

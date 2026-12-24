@@ -79,11 +79,14 @@ function PrintCheque(props) {
 
   const [bookNo, setBookNo] = useState([]);
   const [selectedBookNo, setSelectedBookNo] = useState("");
+  const [latestBook, setLatestBook] = useState(0);
+
+  const [refresh, setRefresh] = useState(0);
 
   const getAccountsByBank = async () => {
     try {
       const res = await Axios.get(url + "/accounts/" + accountData.accId + "/books");
-      setBookNo(res.data);
+      setBookNo(res.data);      
     } catch (error) {
       console.error("Error fetching accounts by bank:", error);
     }
@@ -100,11 +103,22 @@ function PrintCheque(props) {
     }
   };
 
+  
+  const [checkNumber, setCheckNumber] = useState("");
+  const [chequeSelected, setChequeSelected] = useState("");
+  const [selectedIndex, setSelectedIndex] = useState("");
 
-  const [selectedIndex, setSelectedIndex] = useState(null);
-
-  const handleSelectCheque = (index) => {
+  const handleSelectCheque = (chequeNo, index, item) => {
     setSelectedIndex(index);
+    setCheckNumber(chequeNo);
+    setChequeSelected(item);
+  };
+
+
+
+  const refreshBookNo = async () =>{
+    setRefresh((props) => props + 1);
+    await getAccountsByBank(); 
   };
 
   useEffect(() => {  
@@ -117,22 +131,6 @@ function PrintCheque(props) {
     }
   }, [selectedBankID]);
 
-
-  // useEffect(() => {    
-  //   console.log("1. ค่า bearer:", bearer); 
-  // }, [bearer]);
-
-
-  useEffect(() => {   
-   // console.log("Selected Bank:", selectedBankID);
-  }, [selectedBankID]);
-
-
-  useEffect(() => {
-  //console.log(accountData);
-  //console.log("Selected Account:", selectedAccount);
-  }, [accountData]);
-
   useEffect(() => {
     if (accountData?.accId) {
       getAccountsByBank(accountData.accId);
@@ -141,19 +139,7 @@ function PrintCheque(props) {
       setSelectedBookNo("");
     }
   }, [accountData]);
-
-  // useEffect(() => {
-  //console.log("Book No:", bookNo);   
-  //}, [bookNo]);
-
-  useEffect(() => {
-    //console.log("accountId:", accountData.accId);
-  }, [accountData.accId]);
-
-
-  useEffect(() => {
-   // console.log("Selected Book No:", selectedBookNo);
-  }, [selectedBookNo]);
+  
 
   useEffect(() => {
     if (accountData?.accId && selectedBookNo) {
@@ -164,8 +150,28 @@ function PrintCheque(props) {
   }, [accountData.accId, selectedBookNo]);
 
   useEffect(() => {
-   // console.log("Cheque List:", chequeList);
-  }, [chequeList]);
+      if (Array.isArray(bookNo)) {
+        setLatestBook(bookNo.length);
+      } else {
+        setLatestBook(0);
+      }
+    }, [bookNo]);
+
+    
+  useEffect(() => {    
+    console.log("1. ค่า bearer:", bearer); 
+  }, [bearer]);
+
+
+  useEffect(() => {
+    console.log("selected state updated:", {
+      selectedIndex,
+      checkNumber,
+      chequeSelected,
+    });
+  }, [selectedIndex, checkNumber, chequeSelected]);
+
+  
 
   return (
 
@@ -173,7 +179,9 @@ function PrintCheque(props) {
       value={{
         bankDataC: [selectedBankID, setSelectedBankID],
         accountDataC: [selectedAccount, setSelectedAccount],
-        selectedBookNoC: [selectedBookNo, setSelectedBookNo],
+        selectedBookNoC: [selectedBookNo, setSelectedBookNo], 
+        latestBookC:[latestBook, setLatestBook], 
+
       }}
     >
       <section id="printCheque" className="p-4 bg-white min-h-screen text-sm text-gray-800">
@@ -274,7 +282,10 @@ function PrintCheque(props) {
 
             {/* ฝั่งขวา: ปุ่ม Add New Book และ Manage Accounts (สัดส่วน 2/3) */}
             <div className="md:col-span-8 flex items-center justify-between pb-0.5">
-              <AddNewBook />
+              <AddNewBook
+                  key={refresh}
+                  onSuccess={refreshBookNo}
+              />
 
               <ManageAccounts />
             </div>
@@ -290,21 +301,23 @@ function PrintCheque(props) {
                 <span className="col-span-4">Cheque No.</span>
                 <span className="col-span-8">Payee</span>
               </div>
-              <div className="overflow-y-auto flex-1 bg-white">
-                {chequeList.map((item, index) => (
-                  <div
-                    key={item.chequeId ?? index}
-                    onClick={() => handleSelectCheque(index)}
-                    className={`grid grid-cols-12 gap-2 items-center p-1.5 cursor-pointer text-xs border-b border-gray-100 ${selectedIndex === index
-                        ? "bg-blue-600 text-white"
-                        : "hover:bg-gray-50"
-                      }`}
-                  >
-                    <span className="col-span-4 text-sm">{item.chequeNo}</span>
-                    <span className="col-span-8 text-sm">{item.payee}</span>
-                  </div>
-                ))}
-              </div>
+            <div className="overflow-y-auto flex-1 bg-white">
+              {chequeList.map((item, index) => (
+                <div
+                  key={item.chequeId ?? `${item.chequeNo}-${index}`}
+                  onClick={() => handleSelectCheque(item.chequeNo, index, item)}
+                  className={`grid grid-cols-12 gap-2 items-center p-1.5 cursor-pointer text-xs border-b border-gray-100 ${
+                    selectedIndex === index
+                      ? "bg-red-400 text-white"
+                      : "hover:bg-gray-50"
+                  }`}
+                >
+                  <span className="col-span-4 text-sm">{item.chequeNo}</span>
+                  <span className="col-span-8 text-sm">{item.payee}</span>
+                </div>
+              ))}
+            </div>
+
             </div>
 
 
