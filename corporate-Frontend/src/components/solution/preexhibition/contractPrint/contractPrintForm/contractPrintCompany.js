@@ -114,7 +114,7 @@ export default function ContractPrintCompany() {
           {contract.fax !== "" && (
             <div className="min-w-[25%] flex-grow">
               <div className="flex gap-2">
-                <p className="min-w-fit">โทรสาร</p>
+                <p className="min-w-fit">LINE</p>
                 <strong className="w-full min-w-fit border-b border-dotted text-center border-gray-800">
                   {contract.fax}
                 </strong>

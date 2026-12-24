@@ -1,4 +1,4 @@
-import { useState, useEffect, createContext, useRef, useCallback, useContext, useMemo} from "react";
+import { useState, useEffect, createContext, useRef} from "react";
 import Axios from "axios";
 
 import SelectExhibition from "./selectExhibition";
@@ -41,11 +41,9 @@ function CollectionReport() {
   // },[event]);
 
   const [printOption, setPrintOption] = useState([]);   
-  const [showPreview, setShowPreview] = useState(false);
   const [preview, setPreview] = useState(0);
 
   const handlePreview = () => {
-    setShowPreview(true);
     setPreview((prev) => prev + 1); 
   };
 
@@ -56,6 +54,62 @@ function CollectionReport() {
   const [reportlist, setReportlist] = useState([]);
   const url = process.env.REACT_APP_API_URI + process.env.REACT_APP_clr;
   const pdfRef = useRef(null);
+  const isSummary = printOption?.printOption?.sumReport === true;
+  const [summary, setSummary] = useState({ key: "", customers: null, error: "" });
+  const [summaryRetry, setSummaryRetry] = useState(0);
+  const [generating, setGenerating] = useState(false);
+  const [generationError, setGenerationError] = useState("");
+  const summaryKey = isSummary && filter.exID ? filter.exID : "";
+
+  useEffect(() => {
+    if (!summaryKey) {
+      setSummary({ key: "", customers: null, error: "" });
+      return;
+    }
+    let active = true;
+    const controller = new AbortController();
+    setSummary({ key: summaryKey, customers: null, error: "" });
+    setGenerationError("");
+    Axios.post(url + "/getReport", {
+      exID: summaryKey, sales: "0", zone: 0, customer: 0, payment: 0, sumReport: true,
+    }, { signal: controller.signal }).then(res => {
+      if (!Array.isArray(res.data) || res.data.some(row => !Array.isArray(row.payments) || typeof row.hasContract !== "boolean")) {
+        throw new Error("Invalid summary response");
+      }
+      if (active) setSummary({ key: summaryKey, customers: res.data, error: "" });
+    }).catch(() => {
+      if (active) setSummary({ key: summaryKey, customers: null, error: "Unable to load summary report." });
+    });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [summaryKey, summaryRetry, url]);
+
+  const customers = summary.key === summaryKey ? summary.customers : null;
+  const summaryError = summary.key === summaryKey ? summary.error : "";
+  const summaryLoading = Boolean(summaryKey && !customers && !summaryError);
+
+  const generateReport = async () => {
+    if (!summaryKey || !customers?.length || generating) return;
+    setGenerationError("");
+    const tab = window.open("", "_blank");
+    if (!tab) {
+      setGenerationError("Please allow pop-ups to preview the report.");
+      return;
+    }
+    tab.document.body.textContent = "Preparing report…";
+    setGenerating(true);
+    try {
+      const { openSummaryPreview } = await import("./SummaryPdf");
+      await openSummaryPreview(tab, summaryKey, customers);
+    } catch {
+      if (!tab.closed) tab.document.body.textContent = "Unable to generate PDF. Close this tab and try again.";
+      setGenerationError("Unable to generate PDF. Please try again.");
+    } finally {
+      setGenerating(false);
+    }
+  };
 
 
 
@@ -122,19 +176,33 @@ function CollectionReport() {
         
           <PrintOptions/>
         
-          <Filter/>   
+          <div className={isSummary ? "hidden" : ""}><Filter/></div>
 
           <div className="flex justify-end mt-4 gap-2">
-              <button
-                className="btn-primary px-3 py-1 rounded"
-                onClick={handlePreview}
-              >
-               Preview
-              </button>            
-
-              <PrintReport pdfRef={pdfRef}/>
-
+              {!isSummary ? (
+                <>
+                  <button
+                    className="bg-amber-500 hover:bg-amber-600 text-white px-3 py-1 rounded disabled:opacity-50"
+                    disabled={!filter.exID}
+                    onClick={handlePreview}
+                  >
+                    Show Report
+                  </button>
+                  <PrintReport pdfRef={pdfRef}/>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="btn-primary px-3 py-1 rounded disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={!customers?.length || summaryLoading || generating}
+                  onClick={generateReport}
+                >
+                  {generating ? "Generating…" : "Generate Report"}
+                </button>
+              )}
           </div>
+
+          {isSummary && generationError && <p className="mt-2 text-red-600 text-sm" role="alert">{generationError}</p>}
 
           <div ref={pdfRef} className="mt-4">
 
@@ -151,7 +219,12 @@ function CollectionReport() {
             )}            
 
             {(printOption?.printOption?.sumReport === true) && (
-              <Summary_Report preview={preview} />
+              <Summary_Report
+                customers={customers}
+                loading={summaryLoading}
+                error={summaryError}
+                onRetry={() => setSummaryRetry(value => value + 1)}
+              />
             )}
            
           </div>

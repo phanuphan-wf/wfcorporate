@@ -3,7 +3,7 @@ import useHeader from "../../../hook/useHeader";
 import Axios from "axios";
 import CorrectDate from "../../../hook/correctDate";
 import { MD5 } from "crypto-js";
-import { useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 
 export default function EditEmployee(props) {
@@ -34,6 +34,7 @@ export default function EditEmployee(props) {
   }, []);
 
   const { eid } = useParams();
+  const location = useLocation();
 
   const initData = {
     EmployeeID: "",
@@ -138,7 +139,13 @@ export default function EditEmployee(props) {
 
     if (res1.status == 200 && res2.status == 200) {
       alert("Edit employee data success");
-      nav("/solution/datawarehouse/employeelist");
+      if (location.state?.fromDepartment) {
+        nav("/solution/management/department", {
+          state: { expandedDepartmentId: location.state.departmentId },
+        });
+      } else {
+        nav("/solution/datawarehouse/employeelist");
+      }
     } else {
       alert("Edit employee data failed, please contact admin");
     }

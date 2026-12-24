@@ -1,5 +1,9 @@
-import React, { createContext, useEffect, useState, useRef } from "react";
+import { isItLead } from "../../../../config/itPageAccess";
+import React, { createContext, useState, useRef } from "react";
 import ReactToPrint from "react-to-print";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../../../hook/useAuth";
+import { canAccessSalesActivity } from "../../sales/activity/salesAccess";
 
 import ContractHeader from "./contractheader";
 import ContractCompany from "./contractCompany";
@@ -11,7 +15,11 @@ import ContractPrintForm from "./contractPrintForm/contractPrintForm";
 
 export const dataContext = createContext();
 
-export default function ContractPrint() {
+export default function ContractPrint({ salesMode = false }) {
+  const { user } = useAuth();
+  const { state } = useLocation();
+  const nav = useNavigate();
+  const salesHandoff = salesMode ? state?.salesActivity : null;
   const printContract = useRef(null);
 
   const tmonth = [
@@ -76,23 +84,27 @@ export default function ContractPrint() {
 
   const [selectShow, setSelectShow] = useState({});
 
-  useEffect(() => {
-    //console.log("show", selectShow);
-  }, [selectShow]);
-
-  useEffect(() => {
-    console.log(printContract.current);
-  }, [printContract]);
+  if (salesMode && !isItLead(user) && !canAccessSalesActivity(user)) {
+    return <section className="text-red-600">You are not authorized to view this page</section>;
+  }
 
   return (
     <dataContext.Provider
       value={{
         contractC: [contract, setContract],
         selectShowC: [selectShow, setSelectShow],
+        salesMode,
+        salesHandoff,
       }}
     >
       <section id="contract-print">
-        <h1 className="text-xl font-medium">Contract Print</h1>
+        <div className="flex flex-wrap gap-2 items-center justify-between">
+          <h1 className="text-xl font-medium">Contract Print</h1>
+          {salesMode && <button type="button" className="btn-gray px-3 min-h-[38px]" onClick={() => nav("/solution/sales/activity", {
+            state: salesHandoff ? { customerId: salesHandoff.customerId, customerName: salesHandoff.customerName } : null
+          })}>กลับไป Sales Activity</button>}
+        </div>
+        {salesHandoff?.proposedBooths != null && <p className="text-sm text-zinc-600 my-2">จำนวนบูธที่เสนอจาก Sales Activity: {salesHandoff.proposedBooths} บูธ</p>}
         <ContractHeader />
         <ContractCompany />
         <ContractShow />

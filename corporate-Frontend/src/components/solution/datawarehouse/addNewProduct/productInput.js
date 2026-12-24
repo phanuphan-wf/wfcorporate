@@ -1,10 +1,10 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { forwardRef, useContext, useEffect, useImperativeHandle, useRef, useState } from "react";
 import Axios from "axios";
 import useHeader from "../../../hook/useHeader";
 import { dataContext } from "../addNewProduct";
 
-export default function ProductInput(props) {
-  const { cusIDC, uploadC, productC } = useContext(dataContext);
+export default forwardRef(function ProductInput(props, ref) {
+  const { cusIDC, uploadC, productC, savingProductC, savedProductC } = useContext(dataContext);
   const [upload, setUpload] = uploadC;
   const [cusID, setCusID] = cusIDC;
 
@@ -25,74 +25,75 @@ export default function ProductInput(props) {
   };
 
   const [product, setProduct] = productC;
+  const [saving, setSaving] = savingProductC;
+  const [, setSavedProduct] = savedProductC;
+  const savingRef = useRef(false);
+  const pictureInput = useRef(null);
+  const [error, setError] = useState("");
 
   const clearData = () => {
+    setError("");
     setProduct(initProduct);
     setPicture({});
-    document.getElementById("productPix").value = "";
+    if (pictureInput.current) pictureInput.current.value = "";
   };
 
   const addSignname = async () => {
+    if (props.wizard && !String(product.Name ?? "").trim()) {
+      setError("Product name is required.");
+      return false;
+    }
     if (picture.file != undefined) {
       if (picture.type != ".jpg" && picture.type != ".png") {
         alert('Please upload product file "jpg" or "png" format only');
-        return;
+        return false;
       }
       if (picture.size > 530000) {
         alert("Please upload file size not exceed 500KB");
-        return;
+        return false;
       }
     }
-    const p = product.Picture;
-    let data = product;
-    data.CustomerID = cusID;
-    data.Picture =
-      picture.file != undefined
-        ? picture.p_name + picture.type
-        : product.Picture != ""
-        ? product.Picture
-        : "0";
-
-    if (!product.ProductID) {
-      try {
-        const res = await Axios.post(url + "/addProduct", data).then((r) => {
-          if (r.status == 200) {
-            if (picture.file != undefined) {
-              uploadPic(
-                picture.file,
-                picture.p_name + picture.type,
-                "solution-product"
-              );
-            }
+    const customerId = Number(cusID);
+    if (!Number.isInteger(customerId) || customerId <= 0) {
+      setError("Customer is not ready. Please select a customer before saving.");
+      return false;
+    }
+    if (savingRef.current) return false;
+    savingRef.current = true;
+    setSaving(true);
+    setError("");
+    setSavedProduct(null);
+    const data = { ...product, Name: props.wizard ? product.Name.trim() : product.Name, CustomerID: customerId,
+      Picture: picture.file ? picture.p_name + picture.type : (product.Picture || "0") };
+    try {
+      const config = { headers: { Authorization: "Bearer " + bearer } };
+      const response = product.ProductID
+        ? await Axios.put(url + "/editProduct", data, config)
+        : await Axios.post(url + "/addProduct", data, config);
+      if (!(response.status >= 200 && response.status < 300)) throw new Error("Unexpected save response");
+      // Refresh only after the API acknowledges the save. The list verifies the returned record.
+      setSavedProduct({ customerId, id: response.data?.productID || product.ProductID || null, name: String(data.Name || "").trim() });
+      clearData();
+      setUpload(prev => !prev);
+      if (picture.file) {
+        try {
+          await uploadPic(picture.file, data.Picture, "solution-product");
+          if (product.ProductID && product.Picture && product.Picture !== "0" && product.Picture !== data.Picture) {
+            await deletePic(product.Picture, "solution-product");
           }
-        });
-
-        clearData();
-        setUpload(!upload);
-      } catch (err) {
-        alert("Error! - add new product data code: " + err.response.status);
+        } catch {
+          setError("Product was saved, but its picture could not be uploaded. Please edit the picture instead of adding the product again.");
+          return false;
+        }
       }
-    } else {
-      try {
-        const res = await Axios.put(url + "/editProduct", data).then((r) => {
-          if (r.status == 200) {
-            if (picture.file != undefined) {
-              console.log("p before del", p);
-              deletePic(p, "solution-product");
-              uploadPic(
-                picture.file,
-                picture.p_name + picture.type,
-                "solution-product"
-              );
-            }
-          }
-        });
-
-        clearData();
-        setUpload(!upload);
-      } catch (err) {
-        alert("Error! - edit product data code: " + err.response.status);
-      }
+      return true;
+    } catch (err) {
+      const status = err.response?.status;
+      setError(status === 403 ? "You do not have permission to edit this customer's products." : `Unable to save product${status ? ` (HTTP ${status})` : ""}.`);
+      return false;
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
   };
 
@@ -127,18 +128,22 @@ export default function ProductInput(props) {
 
   const [picture, setPicture] = useState({});
 
+  const pending = !!product.ProductID || [product.Name, product.Brand, product.Detail].some(value => String(value ?? "").trim()) || !!picture.file;
+  const valid = !pending || !!String(product.Name ?? "").trim();
   useEffect(() => {
-    //console.log(product);
-  }, [product]);
+    props.onPendingChange?.({ pending, valid });
+  }, [pending, valid, props.onPendingChange]);
+  useImperativeHandle(ref, () => ({ savePending: () => pending ? addSignname() : Promise.resolve(true) }));
 
   return (
-    <div id="signName" className="mt-4">
+    <fieldset disabled={saving} id="signName" className="mt-4 min-w-0">
       <div className=" flex justify-between max-md:flex-wrap items-start">
         <div id="sign-input" className="flex flex-col gap-2">
           <div className="flex items-center gap-2">
-            <label htmlFor="name">Product Name :</label>
+            <label htmlFor="name">Product Name{props.wizard ? " *" : ""} :</label>
             <input
               id="name"
+              required={props.wizard}
               onChange={(e) => setProduct({ ...product, Name: e.target.value })}
               value={product.Name}
             />
@@ -169,10 +174,11 @@ export default function ProductInput(props) {
             <label htmlFor="productPix">Picture :</label>
             <input
               id="productPix"
+              ref={pictureInput}
               type="file"
               className="text-sm border-[#b3b3b3]"
               onChange={(e) =>
-                setPicture({
+                setPicture(e.target.files[0] ? {
                   ...picture,
                   name: e.target.files[0].name,
                   file: e.target.files[0],
@@ -181,7 +187,7 @@ export default function ProductInput(props) {
                   type: e.target.files[0].name.substring(
                     e.target.files[0].name.lastIndexOf(".")
                   ),
-                })
+                } : {})
               }
             />
           </div>
@@ -215,21 +221,23 @@ export default function ProductInput(props) {
           ""
         )}
       </div>
+      {error && <p role="alert" className="text-sm text-red-600 mt-2">{error}</p>}
       <div className="w-full flex justify-between mt-2">
-        <button className="btn-primary px-2" onClick={clearData}>
+        <button type="button" disabled={saving} className="btn-primary px-2" onClick={clearData}>
           Clear Data
         </button>
         <button
-          className={`btn-green px-3 ${
-            product.ProductID
+          className={`${props.wizard ? "border border-blue-300 text-blue-700 rounded-md hover:bg-blue-50 disabled:opacity-50 py-1" : "btn-green"} px-3 ${
+            !props.wizard && product.ProductID
               ? "bg-yellow-500 border-yellow-500  hover:text-yellow-500 hover:border-yellow-500"
               : ""
           }`}
+          type="button" disabled={saving || !cusID || (props.wizard && (!pending || !valid))}
           onClick={() => addSignname()}
         >
-          {product.ProductID ? "Edit Data" : "Submit"}
+          {saving ? "Saving..." : product.ProductID ? (props.wizard ? "Save Changes" : "Edit Data") : (props.wizard ? "Save & Add Another" : "Submit")}
         </button>
       </div>
-    </div>
+    </fieldset>
   );
-}
+});

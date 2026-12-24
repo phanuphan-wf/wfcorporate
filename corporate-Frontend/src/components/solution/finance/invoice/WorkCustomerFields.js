@@ -240,7 +240,7 @@ export default function WorkCustomerFields({
                         : {}),
                     });
                   }}>
-                  <option value="name">Exhibitor Name</option>
+                  <option value="name">Exhibitor Name / Nickname</option>
                   <option value="booth">Booth Number</option>
                   {searchByTaxId && (
                     <option value="taxId">Tax ID (New Customer Only)</option>
@@ -266,7 +266,7 @@ export default function WorkCustomerFields({
                 <>
                   {searchBy !== "taxId" && (
                     <label className="block">
-                      {searchBy === "name" ? "Exhibitor Name" : "Booth Number"}
+                      {searchBy === "name" ? "Exhibitor Name / Nickname" : "Booth Number"}
                       <div className="flex gap-2">
                         <input
                           ref={searchBox}
@@ -307,6 +307,7 @@ export default function WorkCustomerFields({
                   )}
                   {tax && (
                     <div className="text-gray-600 space-y-1">
+                      <p>Nickname: {tax.nickname || "—"}</p>
                       <p>
                         {[
                           tax.street,
@@ -378,6 +379,7 @@ export default function WorkCustomerFields({
                   <thead>
                     <tr className="border-b">
                       <th className="p-2">Customer Name</th>
+                      <th className="p-2">Nickname</th>
                       <th className="p-2">Booth Number</th>
                     </tr>
                   </thead>
@@ -397,12 +399,13 @@ export default function WorkCustomerFields({
                             {row.name}
                           </button>
                         </td>
+                        <td className="p-2">{row.nickname || "—"}</td>
                         <td className="p-2">{row.booth || "—"}</td>
                       </tr>
                     ))}
                     {!rows.length && (
                       <tr>
-                        <td colSpan={2} className="p-3 text-gray-500">
+                        <td colSpan={3} className="p-3 text-gray-500">
                           No customers found.
                         </td>
                       </tr>

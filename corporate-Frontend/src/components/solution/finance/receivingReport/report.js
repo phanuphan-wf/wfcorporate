@@ -1,3 +1,4 @@
+import { isItLead } from "../../../../config/itPageAccess";
 import React, { useState, useEffect, createContext, useRef } from "react";
 import AppRouteFinance from "../../../../AppRouteFinance";
 import ReportDateSelect from "./reportDateSelect";
@@ -39,6 +40,7 @@ export default function Report() {
   const url = process.env.REACT_APP_API_URI + process.env.REACT_APP_rr;
 
   const [reportlist, setReportlist] = useState([]);
+  const [reportType, setReportType] = useState("0");
 
   const getReport = async () => {
     if (filter.type == "0") {
@@ -46,6 +48,7 @@ export default function Report() {
       return;
     }
     const res = await Axios.post(url + "/getReport", filter);
+    setReportType(filter.type);
     setReportlist(res.data);
   };
   useEffect(() => {
@@ -59,7 +62,7 @@ export default function Report() {
 
   const user = JSON.parse(localStorage.getItem("user"));
 
-  if (!show.some((x) => x.dept === user.Dept && x.acc === user.ALevel)) {
+  if (!isItLead(user) && !show.some((x) => x.dept === user.Dept && x.acc === user.ALevel)) {
     return (
       <section className="2xl:container">
         <h1 className="text-xl text-red-500">
@@ -86,7 +89,7 @@ export default function Report() {
             Generate Report
           </button>
         </div>
-        {reportlist.length > 0 && <Reportlist />}
+        {reportlist.length > 0 && <Reportlist reportType={reportType} />}
       </dataContext.Provider>
     </section>
   );

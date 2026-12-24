@@ -1,3 +1,8 @@
+import { isItLead } from "./config/itPageAccess";
+import Department from "./components/solution/management/department/Department";
+import { canManageDepartments, departmentManagementAccess } from "./components/solution/management/department/departmentAccess";
+import AdsBudget from "./components/solution/management/adsBudget/AdsBudget";
+import { adsBudgetAccess } from "./components/solution/management/adsBudget/adsBudgetAccess";
 import EmployeeList from "./components/solution/Employee/EmployeeList/employeelist";
 import NewEmployee from "./components/solution/Employee/newEmployee/newemployee";
 import EditEmployee from "./components/solution/Employee/editEmployee/editemployee";
@@ -13,14 +18,28 @@ import {
 function EmployeeManagementRoute({ children }) {
   const { user } = useAuth();
 
-  if (!canManageEmployees(user)) {
+  if (!isItLead(user) && !canManageEmployees(user)) {
     return <Navigate to="/solution/datawarehouse/employeelist" replace />;
   }
 
   return children;
 }
 
+function DepartmentManagementRoute({ children }) {
+  const { user } = useAuth();
+  if (!isItLead(user) && !canManageDepartments(user)) {
+    return <Navigate to="/solution/datawarehouse/employeelist" replace />;
+  }
+  return children;
+}
+
 const AppRouteManagement = [
+  {
+    path: "management/department",
+    element: <DepartmentManagementRoute><Department /></DepartmentManagementRoute>,
+    show: departmentManagementAccess,
+  },
+  { path: "management/adsbudget", element: <AdsBudget />, show: adsBudgetAccess },
   {
     path: "datawarehouse/employeelist",
     element: <EmployeeList />,

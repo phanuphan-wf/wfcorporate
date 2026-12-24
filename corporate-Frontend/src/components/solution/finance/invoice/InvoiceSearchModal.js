@@ -148,7 +148,7 @@ export default function InvoiceSearchModal({ url, token, close, openInvoice, bus
             <table className="w-full text-left [&_td]:!border-x-0">
               <thead>
                 <tr className="border-b">
-                  {["Invoice Number", "Issue Date", "Project", "Customer Name", "Total Payable"].map(label =>
+                  {["Invoice Number", "Issue Date", "Project", "Customer Name", "Nickname", "Total Payable"].map(label =>
                     <th key={label} className="p-2">{label}</th>)}
                 </tr>
               </thead>
@@ -169,6 +169,7 @@ export default function InvoiceSearchModal({ url, token, close, openInvoice, bus
                     <td className="p-2 whitespace-nowrap">{formatInvoiceDate(record.date) || "—"}</td>
                     <td className="p-2">{record.project || "—"}</td>
                     <td className="p-2">{record.customer || "—"}</td>
+                    <td className="p-2">{record.nickname || "—"}</td>
                     <td className="p-2 text-right whitespace-nowrap">{record.totalPayable == null ? "—" : money(record.totalPayable)}</td>
                   </tr>
                 ))}
@@ -208,7 +209,7 @@ function InvoiceCustomerSearch({ url, headers, close, select }) {
     <SearchDialog title="Find Customer" close={close}>
         <form className="flex gap-2 items-end" onSubmit={find}>
           <label className="flex-1">
-            Customer Name
+            Customer Name / Nickname
             <input className="block w-full" value={search} maxLength={100}
               onChange={event => setSearch(event.target.value)} />
           </label>
@@ -218,11 +219,12 @@ function InvoiceCustomerSearch({ url, headers, close, select }) {
         {status === "loading" && <p role="status">Searching…</p>}
         {status === "error" && <p role="alert">Unable to search customers.</p>}
         {status === "done" && customers.length === 0 && <p>No customers found.</p>}
+        <div className="mt-3 grid grid-cols-2 font-medium p-2"><span>Customer Name</span><span>Nickname</span></div>
         <ul className="mt-3 p-0">
           {customers.map(item => (
             <li className="border-b" key={item.id == null ? "manual:" + item.name : item.id}>
-              <button type="button" className="w-full text-left p-2 hover:bg-gray-50" onClick={() => select(item)}>
-                {item.name}{item.id == null && <span className="ml-2 text-xs text-gray-500">Manual</span>}
+              <button type="button" className="w-full text-left p-2 hover:bg-gray-50 grid grid-cols-2 gap-2" onClick={() => select(item)}>
+                <span>{item.name}{item.id == null && <span className="ml-2 text-xs text-gray-500">Manual</span>}</span><span>{item.nickname || "—"}</span>
               </button>
             </li>
           ))}

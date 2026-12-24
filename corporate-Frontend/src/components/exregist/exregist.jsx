@@ -88,8 +88,8 @@ export default function Exregist() {
   const initCustomer = { id: "", name: "" };
   const [customer, setCustomer] = useState(initCustomer);
 
-  const fillCustomer = (i, n) => {
-    setCustomer({ id: i, name: n });
+  const fillCustomer = (i, n, nickname) => {
+    setCustomer({ id: i, name: n, nickname });
     setData({ ...data, customerID: i });
     setIsSearch(false);
   };
@@ -187,6 +187,7 @@ export default function Exregist() {
             customer.name != "" ? customer.name : notfound ? t("notfound") : ""
           }
         />
+        {customer.id && <div className="text-sm mt-1">Nickname: {customer.nickname || "—"}</div>}
         <label htmlFor="name" className="block mt-2">
           {t("name")}
         </label>

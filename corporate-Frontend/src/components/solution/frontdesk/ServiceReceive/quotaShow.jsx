@@ -137,9 +137,9 @@ export default function QuotaShow() {
     setIsSearch(false);
   };
 
-  const searchCustomer = (id, cus) => {
+  const searchCustomer = (id, cus, nickname) => {
     setCid(id);
-    setUser({ ...user, customerName: cus });
+    setUser({ ...user, customerName: cus, nickname });
     setIsSearch(false);
   };
 
@@ -170,6 +170,7 @@ export default function QuotaShow() {
           </button>
         </div>
       </div>
+      {user.customerName && <div className="mt-2">Nickname: {user.nickname || "—"}</div>}
       <div className="mt-4">
         <label htmlFor="name" className="block">
           Exhibitor Name :{" "}

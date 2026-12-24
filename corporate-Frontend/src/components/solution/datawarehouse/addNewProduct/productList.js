@@ -7,8 +7,10 @@ import { dataContext } from "../addNewProduct";
 import ModalDelSign from "./modalDelSign";
 
 export default function ProductList(props) {
-  const { cusIDC, uploadC, productC } = useContext(dataContext);
+  const { cusIDC, uploadC, productC, savedProductC, savingProductC } = useContext(dataContext);
   const [upload, setUpload] = uploadC;
+  const [savedProduct, setSavedProduct] = savedProductC;
+  const [savingProduct] = savingProductC;
 
   const url = process.env.REACT_APP_API_URI + process.env.REACT_APP_ctm;
   const bearer = useHeader();
@@ -18,6 +20,7 @@ export default function ProductList(props) {
 
   const [product, setProduct] = productC;
   const [productlist, setProductlist] = useState([]);
+  const [loadStatus, setLoadStatus] = useState("idle");
   const [cusID, setcusID] = cusIDC;
 
   useEffect(() => {
@@ -25,29 +28,38 @@ export default function ProductList(props) {
 
     if (!cusID || cusID === "0") {
       setProductlist([]);
+      setLoadStatus("idle");
       return;
     }
 
     const getList = async () => {
       try {
-        const res = await Axios.get(url + "/getProduct/" + cusID);
+        const res = await Axios.get(url + "/getProduct/" + cusID, { headers: { Authorization: "Bearer " + bearer } });
+        if (!Array.isArray(res.data)) throw new Error("Invalid product response");
         if (active) {
           setProductlist(res.data);
+          setLoadStatus("ready");
         }
       } catch (error) {
         if (active) {
           console.error("Unable to load customer products:", error);
+          setLoadStatus("error");
         }
       }
     };
 
-    setProductlist([]);
+    setLoadStatus("loading");
     getList();
 
     return () => {
       active = false;
     };
-  }, [cusID, upload, url]);
+  }, [cusID, upload, url, bearer]);
+
+  const savedForThisCustomer = savedProduct && savedProduct.customerId === Number(cusID);
+  const savedIsListed = savedForThisCustomer && productlist.some(p => savedProduct.id != null
+    ? String(p.productID) === String(savedProduct.id)
+    : String(p.name || "").trim() === savedProduct.name);
 
   const [delId, setDelId] = useState("");
 
@@ -82,6 +94,7 @@ export default function ProductList(props) {
           deletePic(txtDel.file, "solution-product");
         }
         setUpload(!upload);
+        setSavedProduct(null);
       } catch (err) {
         alert("Error! - Cannot delete Product data");
       }
@@ -104,10 +117,16 @@ export default function ProductList(props) {
 
   return (
     <div id="sign-list">
-      <div className="text-lg">List of customer sign person</div>
+      <div className="text-lg">List of customer products</div>
+      {loadStatus === "loading" && <p role="status" className="text-sm text-gray-500">Loading products...</p>}
+      {loadStatus === "error" && <p role="alert" className="text-sm text-red-600">Unable to load customer products.</p>}
+      {loadStatus === "ready" && savedForThisCustomer && (savedIsListed
+        ? <p role="status" className="text-sm text-green-700">Product saved.</p>
+        : <p role="alert" className="text-sm text-red-600">The save was acknowledged, but the product is not in the returned list. Please check before submitting again.</p>)}
+      {loadStatus === "ready" && !productlist.length && <p className="text-sm text-gray-500">No products found.</p>}
       <div className="flex flex-col gap-2 my-2">
         {productlist.map((s, i) => (
-          <div className="border rounded-md w-full flex gap-0.5 overflow-hidden">
+          <div key={s.productID} className="border rounded-md w-full flex gap-0.5 overflow-hidden">
             <div className="bg-zinc-500 text-white w-8 text-center">
               {i + 1}
             </div>
@@ -132,7 +151,7 @@ export default function ProductList(props) {
                   <div>{s.detail}</div>
                 </div>
               </div>
-              {s.picture != "" ? (
+              {s.picture && s.picture !== "0" ? (
                 <div className="lg:basis-1/4 flex gap-2">
                   <div>Product Picture</div>
                   <div className="max-w-[150px] h-[150px] mt-2">
@@ -152,6 +171,7 @@ export default function ProductList(props) {
             </div>
             <div className="w-fit">
               <button
+                disabled={savingProduct}
                 className="bg-yellow-500 px-3 text-white flex h-full"
                 onClick={() => editProduct(s.productID)}>
                 Edit
@@ -159,6 +179,7 @@ export default function ProductList(props) {
             </div>
             <div className="w-fit">
               <button
+                disabled={savingProduct}
                 className="bg-red-500 px-1 text-white flex h-full"
                 onClick={() => delProduct(s.productID, s.name, s.picture)}>
                 Delete

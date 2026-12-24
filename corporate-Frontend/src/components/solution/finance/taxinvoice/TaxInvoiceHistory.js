@@ -77,7 +77,7 @@ export default function TaxInvoiceHistory({ url, token, close, openRecord, cance
       {!rows.length && status === "ready" && !error && <p>No issued Tax Invoices found.</p>}
       {rows.length > 0 && <div className="overflow-x-auto">
         <table className="w-full text-left">
-          <thead><tr>{["Tax Invoice Number", "Issue Date", "Project", "Customer", "Total (THB)", ...(cancelRecord ? ["Actions"] : [])].map(label =>
+          <thead><tr>{["Tax Invoice Number", "Issue Date", "Project", "Customer", "Nickname", "Total (THB)", ...(cancelRecord ? ["Actions"] : [])].map(label =>
             <th key={label} scope="col" className="p-2">{label}</th>)}</tr></thead>
           <tbody>{rows.map(row => <tr key={row.id} className="border-t">
             <td className="whitespace-nowrap p-2">
@@ -90,6 +90,7 @@ export default function TaxInvoiceHistory({ url, token, close, openRecord, cance
             <td className="p-2">{formatInvoiceDate(row.date)}</td>
             <td className="p-2">{row.project || "—"}</td>
             <td className="p-2">{row.customer || "—"}</td>
+            <td className="p-2">{row.nickname || "—"}</td>
             <td className="p-2">{row.total == null ? "—" : money(row.total)}</td>
             {cancelRecord && <td className="p-2">
               {row.canCancel && <button type="button" className="whitespace-nowrap text-red-700 underline"

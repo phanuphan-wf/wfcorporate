@@ -1,3 +1,5 @@
+import { isMarketing, canViewMarketingItem } from "../../config/marketingPageAccess";
+import { canViewMenuItem } from "../../config/itPageAccess";
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import useCheckMobile from "../hook/useCheckMobile";
@@ -46,6 +48,13 @@ export default function NavMenu({ menu }) {
 
   const Dept = useLocalStorage("user")[0].Dept;
   const Acc = useLocalStorage("user")[0].ALevel;
+  const menuUser = { Dept, ALevel: Acc };
+  const showParent = item => isMarketing(menuUser)
+    ? (item.sub ? item.sub.some(child => canViewMarketingItem(menuUser, child, item)) : canViewMarketingItem(menuUser, item))
+    : canViewMenuItem(menuUser, item.show);
+  const showChild = (item, parent) => isMarketing(menuUser)
+    ? canViewMarketingItem(menuUser, item, parent)
+    : canViewMenuItem(menuUser, item.show);
 
   useEffect(() => {
     menu(click);
@@ -157,13 +166,7 @@ export default function NavMenu({ menu }) {
                       ? ""
                       : "hover:bg-neutral-200 hover:text-stone-500"
                   } border-t border-white first:border-none ${
-                    n.show != "all"
-                      ? n.show.filter(
-                          (s) => s.dept == Dept && s.acc == Acc
-                        )[0] != undefined
-                        ? ""
-                        : "hidden"
-                      : ""
+                    showParent(n) ? "" : "hidden"
                   }`}
                 >
                   {n.url != "" ? (
@@ -178,13 +181,7 @@ export default function NavMenu({ menu }) {
                       {n.sub.map((s, i) => (
                         <li
                           className={`py-1 pl-4 hover:bg-neutral-200 hover:text-stone-500 hover:border-l-4 hover:border-red-500 ${
-                            s.show != "all"
-                              ? s.show.filter(
-                                  (s) => s.dept == Dept && s.acc == Acc
-                                )[0] != undefined
-                                ? ""
-                                : "hidden"
-                              : ""
+                            showChild(s, n) ? "" : "hidden"
                           }`}
                         >
                           <a href={s.url} onClick={() => setClick(!click)}>

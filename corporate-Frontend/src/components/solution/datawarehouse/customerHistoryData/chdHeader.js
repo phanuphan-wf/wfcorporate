@@ -133,6 +133,7 @@ export default function CustomerHistoryHeader() {
             </div>
           </div>
 
+          <div>Nickname: {addr?.nickname || "—"}</div>
           <div className="flex max-md:flex-wrap gap-3 items-start">
             <label htmlFor="addr" className="">
               Address:

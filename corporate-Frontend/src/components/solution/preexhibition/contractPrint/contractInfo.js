@@ -94,13 +94,13 @@ export default function ContractInfo() {
 
   useEffect(() => {
     if (selectShow.startDate && payAuto) {
-      setContract({
-        ...contract,
+      setContract(prev => ({
+        ...prev,
         wtndep: autoDepDate(),
         wtn1: convertAddDate(selectShow.startDate, -30),
         wtn2: convertAddDate(selectShow.startDate, -15),
         cheque: convertAddDate(selectShow.startDate, -30),
-      });
+      }));
     }
   }, [selectShow, payAuto]);
 

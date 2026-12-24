@@ -2,6 +2,7 @@ import React from "react";
 import AddNewSign from "../../datawarehouse/addNewSign";
 
 export default function ModalEditSign(props) {
+  if (!props.show || !props.cid) return null;
   return (
     <div
       id="modal-sale-change"
@@ -38,7 +39,7 @@ export default function ModalEditSign(props) {
           </button>
         </div>
         <div className="p-4 h-full max-h-[calc(100vh-250px)] overflow-y-auto">
-          <AddNewSign cid={props.cid} edit={props.show} />
+          <AddNewSign key={props.cid} cid={props.cid} edit={true} />
         </div>
         <div className="flex justify-end mb-4">
           <div className="flex gap-4">

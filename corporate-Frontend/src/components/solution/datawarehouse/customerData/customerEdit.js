@@ -35,6 +35,7 @@ export default function CustomerDetail({ customerName, onUpdate }) {
                 Edit Name
             </button>  
 
+            <div className="w-full">Nickname: {customerName?.nickname || "—"}</div>
             {/* ส่งข้อมูลไปที่ Modal (data จะมี id และ name ตามที่ส่งมา) */}
             <ModaleEditName
                 show={modalEditName}

@@ -8,7 +8,7 @@ afterEach(() => { act(() => root.unmount()); container.remove(); });
 const defaults = () => ({ doc: { kind: "exhibition" }, update: jest.fn(), exhibition: "X1", setExhibition: jest.fn(),
   exhibitions: [{ id: "X1", name: "Test Exhibition", venue: "Test Venue", startDate: "2026-11-01", endDate: "2026-11-03" }],
   past: false, setPast: jest.fn(), loading: false, busy: false, tax: null,
-  searchCustomers: jest.fn().mockResolvedValue([{ id: 7, name: "Example Customer", booth: "A01" }]), selectCustomer: jest.fn(), switchKind: jest.fn() });
+  searchCustomers: jest.fn().mockResolvedValue([{ id: 7, name: "Example Customer", nickname: "Example alias", booth: "A01" }]), selectCustomer: jest.fn(), switchKind: jest.fn() });
 test("uses existing select style and offers exactly two project types", () => {
   const props = defaults(); act(() => root.render(<WorkCustomerFields {...props} />));
   const selects = container.querySelectorAll("select");
@@ -16,7 +16,7 @@ test("uses existing select style and offers exactly two project types", () => {
   selects.forEach(s => expect(s.className).toContain("cmb"));
   expect(container.textContent).toContain("Show Finished Exhibitions");
 });
-test("Enter opens a two-column modal and uses booth search before selecting a customer", async () => {
+test("Enter opens a three-column modal and uses booth search before selecting a customer", async () => {
   const props = defaults(); act(() => root.render(<WorkCustomerFields {...props} />));
   act(() => Simulate.change(container.querySelectorAll("select")[2], { target: { value: "booth" } }));
   const input = container.querySelector('input[type="text"],input:not([type])');
@@ -25,8 +25,9 @@ test("Enter opens a two-column modal and uses booth search before selecting a cu
   await act(async () => { Simulate.keyDown(input, { key: "Enter" }); });
   expect(props.searchCustomers).toHaveBeenCalledWith("A01", "booth");
   const modal = container.querySelector('[role="dialog"]');
-  expect([...modal.querySelectorAll("th")].map(h => h.textContent)).toEqual(["Customer Name", "Booth Number"]);
+  expect([...modal.querySelectorAll("th")].map(h => h.textContent)).toEqual(["Customer Name", "Nickname", "Booth Number"]);
   expect(modal.textContent).toContain("A01");
+  expect(modal.textContent).toContain("Example alias");
   act(() => Simulate.click([...modal.querySelectorAll("button")].find(b => b.textContent === "Example Customer")));
   expect(props.selectCustomer).toHaveBeenCalledWith("7");
   expect(container.querySelector('[role="dialog"]')).toBeNull();

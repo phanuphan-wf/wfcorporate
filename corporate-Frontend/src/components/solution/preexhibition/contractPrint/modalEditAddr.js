@@ -1,7 +1,19 @@
-import React from "react";
+import React, { useRef, useState } from "react";
 import EditCustomer from "../../datawarehouse/editCus";
 
 export default function ModalEditAddr(props) {
+  const editorRef = useRef(null);
+  const [finishing, setFinishing] = useState(false);
+  const saveAndClose = async () => {
+    if (finishing) return;
+    setFinishing(true);
+    try {
+      if (await editorRef.current?.savePending()) props.aftEditSign();
+    } finally {
+      setFinishing(false);
+    }
+  };
+  if (!props.show) return null;
   return (
     <div
       id="modal-sale-change"
@@ -18,6 +30,7 @@ export default function ModalEditAddr(props) {
           </div>
           <button
             type="button"
+            disabled={finishing}
             className="text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm p-1.5 ml-auto inline-flex items-center"
             data-modal-hide="staticModal"
             onClick={props.onHide}
@@ -37,15 +50,15 @@ export default function ModalEditAddr(props) {
           </button>
         </div>
         <div className="p-4 h-full max-h-[calc(100vh-250px)] overflow-y-auto">
-          <EditCustomer cid={props.cid} edit={props.show} />
+          <EditCustomer ref={editorRef} cid={props.cid} edit={props.show} />
         </div>
         <div className="flex justify-end mb-4">
           <div className="flex gap-4">
-            <button className="btn-primary px-2" onClick={props.onHide}>
+            <button type="button" disabled={finishing} className="btn-primary px-2" onClick={props.onHide}>
               Cancel
             </button>
-            <button className="btn-green px-2" onClick={props.aftEditSign}>
-              Ok
+            <button type="button" disabled={finishing} className="btn-green px-2" onClick={saveAndClose}>
+              {finishing ? "Saving..." : "Save & Close"}
             </button>
           </div>
         </div>

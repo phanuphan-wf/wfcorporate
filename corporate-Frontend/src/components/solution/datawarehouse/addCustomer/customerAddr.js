@@ -25,11 +25,11 @@ export default function CustomerAddr(props) {
   const [district, setDistrict] = useState([]);
   const provinceChange = (p) => {
     const pdata = province.filter((x) => x.id == p)[0];
-    setCustomerA({ ...customerA, Province: pdata.name, Postal: "" });
-    getDistrict(pdata.id);
+    setCustomerA({ ...customerA, Province: pdata?.name || "", District: "", SubDistrict: "", Postal: "" });
+    setDistrict([]);
+    if (pdata) getDistrict(pdata.id);
     setSubdistrict([]);
-    document.getElementById("districtcmb").value = "0";
-    document.getElementById("subdistrictcmb").value = "0";
+
   };
 
   const getDistrict = async (d) => {
@@ -41,9 +41,9 @@ export default function CustomerAddr(props) {
   const [subdistrict, setSubdistrict] = useState([]);
   const districtChange = (d) => {
     const ddata = district.filter((x) => x.id == d)[0];
-    setCustomerA({ ...customerA, District: ddata.name, Postal: "" });
-    getSubdistrict(ddata.id);
-    document.getElementById("subdistrictcmb").value = "0";
+    setCustomerA({ ...customerA, District: ddata?.name || "", SubDistrict: "", Postal: "" });
+    setSubdistrict([]);
+    if (ddata) getSubdistrict(ddata.id);
   };
 
   const getSubdistrict = async (s) => {
@@ -56,8 +56,8 @@ export default function CustomerAddr(props) {
     const sdata = subdistrict.filter((x) => x.id == s)[0];
     setCustomerA({
       ...customerA,
-      SubDistrict: sdata.name,
-      Postal: sdata.zip.toString(),
+      SubDistrict: sdata?.name || "",
+      Postal: sdata?.zip?.toString() || "",
     });
   };
 
@@ -83,13 +83,14 @@ export default function CustomerAddr(props) {
           <select
             id="province"
             className="w-full cmb"
+            value={province.find(x => x.name === customerA.Province)?.id || "0"}
             onChange={(e) => provinceChange(e.target.value)}
           >
-            <option value={"0"} disabled hidden selected>
-              please select Province
+            <option value={"0"} >
+              Not specified
             </option>
             {province.map((p, i) => (
-              <option value={p.id}>{p.name}</option>
+              <option key={p.id} value={p.id}>{p.name}</option>
             ))}
           </select>
         </div>
@@ -100,13 +101,14 @@ export default function CustomerAddr(props) {
           <select
             id="districtcmb"
             className="w-full cmb"
+            value={district.find(x => x.name === customerA.District)?.id || "0"}
             onChange={(e) => districtChange(e.target.value)}
           >
-            <option value={"0"} disabled hidden selected>
-              please select District
+            <option value={"0"} >
+              Not specified
             </option>
             {district.map((d, i) => (
-              <option value={d.id}>{d.name}</option>
+              <option key={d.id} value={d.id}>{d.name}</option>
             ))}
           </select>
         </div>
@@ -119,13 +121,14 @@ export default function CustomerAddr(props) {
           <select
             id="subdistrictcmb"
             className="w-full cmb"
+            value={subdistrict.find(x => x.name === customerA.SubDistrict)?.id || "0"}
             onChange={(e) => subdisChange(e.target.value)}
           >
-            <option value={"0"} disabled hidden selected>
-              please select Subdistrict
+            <option value={"0"} >
+              Not specified
             </option>
             {subdistrict.map((s, i) => (
-              <option value={s.id}>{s.name}</option>
+              <option key={s.id} value={s.id}>{s.name}</option>
             ))}
           </select>
         </div>
@@ -220,6 +223,7 @@ export default function CustomerAddr(props) {
             </label>
             <select
               id="office"
+              value={customerA.Branch}
               className="w-full cmb"
               onChange={(e) =>
                 setCustomerA({

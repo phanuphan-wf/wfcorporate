@@ -1,4 +1,4 @@
-import React, { useContext, useState } from "react";
+import React, { useContext, useState, useRef, useEffect, useCallback } from "react";
 import Axios from "axios";
 import useHeader from "../../../hook/useHeader";
 import { dataContext } from "./contractPrint";
@@ -7,65 +7,7 @@ import ModalSeach from "./modalSearch";
 import ModalEditSign from "./modalEditSign";
 import ModalEditAddr from "./modalEditAddr";
 
-const ContractCompany = (props) => {
-  const { contractC } = useContext(dataContext);
-
-  const [contract, setContract] = contractC;
-
-  const url = process.env.REACT_APP_API_URI + process.env.REACT_APP_ctp;
-  const bearer = useHeader();
-  Axios.defaults.headers.common = {
-    Authorization: "Bearer " + bearer,
-  };
-
-  const [isSearch, setIsSearch] = useState(false);
-
-  const closeSearch = () => {
-    setIsSearch(false);
-  };
-
-  const [cid, setCid] = useState(0);
-
-  const fillName = (id, name) => {
-    setContract({ ...contract, company: name });
-    setCid(id);
-    getSignperson(id);
-    getCustomerAddress(id);
-    setIsSearch(false);
-  };
-
-  const txtCompanyKeyDown = (e) => {
-    if (e.key === "Enter") {
-      setIsSearch(true);
-    }
-  };
-
-  const getSignperson = async (id) => {
-    const res = await Axios.get(url + "/getSign/" + id).then((res) => {
-      let data = res.data;
-      setContract((prev) => ({
-        ...prev,
-        name: data.name,
-        pos: data.position,
-        pid: data.personalID,
-      }));
-    });
-  };
-
-  const getCustomerAddress = async (id) => {
-    const res = await Axios.get(url + "/getAddr/" + id).then((res) => {
-      let data = res.data;
-      setContract((prev) => ({
-        ...prev,
-        addr: consoleAddr(data),
-        tel: data.tel,
-        fax: data.fax,
-        email: data.email,
-      }));
-    });
-  };
-
-  const consoleAddr = (dat) => {
+const consoleAddr = (dat) => {
     if (dat.province != undefined) {
       let c = dat;
 
@@ -97,19 +39,76 @@ const ContractCompany = (props) => {
           td = "อำเภอ";
       }
 
-      return (
-        c.street +
-        " " +
-        ts +
-        c.subDistrict +
-        " " +
-        td +
-        c.district +
-        " " +
-        c.province +
-        " " +
-        c.postal
-      );
+      return [c.street, c.subDistrict && c.subDistrict !== "0" ? ts + c.subDistrict : "",
+        c.district && c.district !== "0" ? td + c.district : "",
+        c.province !== "0" ? c.province : "", c.postal].filter(Boolean).join(" ");
+    }
+  };
+
+const ContractCompany = (props) => {
+  const { contractC, salesHandoff } = useContext(dataContext);
+
+  const [contract, setContract] = contractC;
+
+  const url = process.env.REACT_APP_API_URI + process.env.REACT_APP_ctp;
+  const bearer = useHeader();
+  Axios.defaults.headers.common = {
+    Authorization: "Bearer " + bearer,
+  };
+
+  const [isSearch, setIsSearch] = useState(false);
+
+  const closeSearch = () => {
+    setIsSearch(false);
+  };
+
+  const [cid, setCid] = useState(0);
+  const currentCustomer = useRef(0);
+
+  const [loadError, setLoadError] = useState("");
+  const prefilledActivity = useRef("");
+
+  const getSignperson = useCallback(async (id) => {
+    try {
+      const res = await Axios.get(url + "/getSign/" + id, { headers: { Authorization: "Bearer " + bearer } });
+      if (currentCustomer.current !== id) return;
+      const data = res.data || {};
+      setContract(prev => ({ ...prev, name: data.name || "", pos: data.position || "", pid: data.personalID || "" }));
+    } catch {
+      if (currentCustomer.current === id) setLoadError("ไม่สามารถเรียกข้อมูลผู้ลงนามได้ กรุณาตรวจสอบข้อมูล");
+    }
+  }, [url, bearer, setContract]);
+
+  const getCustomerAddress = useCallback(async (id) => {
+    try {
+      const res = await Axios.get(url + "/getAddr/" + id, { headers: { Authorization: "Bearer " + bearer } });
+      if (currentCustomer.current !== id) return;
+      const data = res.data || {};
+      setContract(prev => ({ ...prev, nickname: data.nickname || "", addr: consoleAddr(data) || "", tel: data.tel || "", fax: data.fax || "", email: data.email || "" }));
+    } catch {
+      if (currentCustomer.current === id) setLoadError("ไม่สามารถเรียกข้อมูลที่อยู่ได้ กรุณาตรวจสอบข้อมูล");
+    }
+  }, [url, bearer, setContract]);
+
+  const fillName = useCallback((id, name) => {
+    currentCustomer.current = id;
+    setLoadError("");
+    setContract(prev => ({ ...prev, company: name, nickname: "", name: "", pos: "", pid: "", addr: "", tel: "", fax: "", email: "" }));
+    setCid(id);
+    getSignperson(id);
+    getCustomerAddress(id);
+    setIsSearch(false);
+  }, [getSignperson, getCustomerAddress, setContract]);
+
+  useEffect(() => {
+    if (!salesHandoff?.activityId || !salesHandoff.customerId || prefilledActivity.current === salesHandoff.activityId) return;
+    prefilledActivity.current = salesHandoff.activityId;
+    fillName(Number(salesHandoff.customerId), salesHandoff.customerName || "");
+  }, [salesHandoff, fillName]);
+
+  const txtCompanyKeyDown = (e) => {
+    if (e.key === "Enter") {
+      setIsSearch(true);
     }
   };
 
@@ -137,6 +136,7 @@ const ContractCompany = (props) => {
 
   return (
     <section id="contract-company">
+      {loadError && <p role="alert" className="text-sm text-red-600">{loadError}</p>}
       <div className="my-1 flex items-center">
         <label htmlFor="txt-company" className="w-[150px]">
           สัญญานี้ทำขึ้นระหว่าง
@@ -159,6 +159,7 @@ const ContractCompany = (props) => {
           search
         </button>
       </div>
+      <div className="my-1 flex gap-2"><span className="w-[150px]">Nickname</span><span>{contract.nickname || "—"}</span></div>
       <div className="my-1 flex items-center max-md:flex-wrap">
         <label htmlFor="txt-company" className="w-[150px]">
           โดย
@@ -255,13 +256,13 @@ const ContractCompany = (props) => {
         </div>
         <div className="flex items-center">
           <label htmlFor="txt-fax" className="mr-3">
-            โทรสาร
+            LINE
           </label>
           <input
             type="text"
             id="txt-fax"
             className="w-[250px]"
-            placeholder="facsimile"
+            placeholder="LINE ID"
             value={contract.fax}
             onChange={(e) => setContract({ ...contract, fax: e.target.value })}
           />

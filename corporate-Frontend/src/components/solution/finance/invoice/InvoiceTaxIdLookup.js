@@ -13,6 +13,7 @@ export default function InvoiceTaxIdLookup({ disabled, search, onSelectAddress, 
   const [customerId, setCustomerId] = useState("");
   const [typeId, setTypeId] = useState("");
   const [name, setName] = useState("");
+  const [nickname, setNickname] = useState("");
   const [postal, setPostal] = useState("");
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -65,6 +66,7 @@ export default function InvoiceTaxIdLookup({ disabled, search, onSelectAddress, 
     setCustomerId(String(address.customerId || (result.customers.length === 1 ? result.customers[0].id : "")));
     setTypeId("");
     setName(address.name);
+    setNickname("");
   };
 
   const needsCustomer = selected?.source === "dbd" && result?.customers.length === 0;
@@ -98,6 +100,7 @@ export default function InvoiceTaxIdLookup({ disabled, search, onSelectAddress, 
         customerId: customerId ? Number(customerId) : null,
         typeId: typeId ? Number(typeId) : null,
         name: needsCustomer ? name.trim() : null,
+        ...(needsCustomer ? { nickname: nickname.trim() } : {}),
         postal: selected.source === "dbd" ? postal : null,
       }) : { ...selected, postal };
       onSelectAddress(address, add);
@@ -139,6 +142,7 @@ export default function InvoiceTaxIdLookup({ disabled, search, onSelectAddress, 
         {busy && <p role="status">{selected ? "Saving customer…" : "Searching…"}</p>}
         {selected ? <div className="space-y-2">
           <p className="font-semibold">{selected.name}</p>
+          <p>Nickname: {result.customers.find(item => String(item.id) === customerId)?.nickname || nickname || "—"}</p>
           <p>{addressText(selected)}</p>
           <p>{selected.taxId} · {taxBranchLabel(selected.branch, selected.subBranch)}</p>
           <p>{selected.addressId
@@ -147,7 +151,7 @@ export default function InvoiceTaxIdLookup({ disabled, search, onSelectAddress, 
           {needsTarget && <label className="block">Existing Customer
             <select className="cmb w-full" value={customerId} disabled={busy} onChange={event => setCustomerId(event.target.value)}>
               <option value="">Select a customer</option>
-              {result.customers.map(item => <option key={item.id} value={item.id}>{item.name} ({item.id})</option>)}
+              {result.customers.map(item => <option key={item.id} value={item.id}>{item.name} {item.nickname ? " · " + item.nickname : ""} ({item.id})</option>)}
             </select>
           </label>}
           {needsCustomer && <>
@@ -161,6 +165,9 @@ export default function InvoiceTaxIdLookup({ disabled, search, onSelectAddress, 
             </label>
             <label className="block">Customer Name (without prefix or suffix)
               <input className="w-full" value={name} maxLength={150} disabled={busy} onChange={event => setName(event.target.value)} />
+            </label>
+            <label className="block">Nickname
+              <input className="w-full" value={nickname} disabled={busy} onChange={event => setNickname(event.target.value)} />
             </label>
           </>}
           {selected.source === "dbd" && <label className="block">Postal Code
@@ -180,6 +187,7 @@ export default function InvoiceTaxIdLookup({ disabled, search, onSelectAddress, 
           {result.addresses.length ? <table className="w-full text-left">
             <thead><tr className="border-b">
               <th className="p-2">Customer and Address</th>
+              <th className="p-2">Nickname</th>
               <th className="p-2">Source</th>
             </tr></thead>
             <tbody>{result.addresses.map((address, index) => <tr key={index}
@@ -192,6 +200,7 @@ export default function InvoiceTaxIdLookup({ disabled, search, onSelectAddress, 
                   <span className="block text-gray-500">{taxBranchLabel(address.branch, address.subBranch)}</span>
                 </button>
               </td>
+              <td className="p-2">{result.customers.find(item => item.id === address.customerId)?.nickname || "—"}</td>
               <td className="p-2">{address.source === "dbd" ? "DBD" : "In our database"}</td>
             </tr>)}</tbody>
           </table> : <p>No customer addresses found.</p>}

@@ -9,6 +9,8 @@ import Receiving from "./components/solution/finance/receivingReport/report";
 import CollectionReport from "./components/solution/finance/collectionReport/report";
 import SaleReport from "./components/solution/finance/saleReport/salereport";
 import PrintCheque from "./components/solution/accounting/printCheque/printCheque";
+import FinancePageRoute from "./components/solution/finance/FinancePageRoute";
+import { collectionHistoryAccess, collectionReportAccess, salesReportAccess, printChequeAccess } from "./components/solution/finance/financePageAccess";
 
 const AppRouteFinance = [
   { path: "finance/taxinvoice", element: <TaxInvoice />, show: documentAccess },
@@ -31,7 +33,8 @@ const AppRouteFinance = [
   },
   {
     path: "finance/collectionhistory",
-    element: <CollectionHistory />,
+    element: <FinancePageRoute access={collectionHistoryAccess}><CollectionHistory /></FinancePageRoute>,
+    show: collectionHistoryAccess,
   },
   {
     path: "finance/chequereport",
@@ -51,28 +54,18 @@ const AppRouteFinance = [
   },
   {
     path: "finance/collectionreport",
-    element: <CollectionReport />,
-    show: [
-      { dept: 1, acc: 1 },
-      { dept: 6, acc: 1 },
-    ],
+    element: <FinancePageRoute access={collectionReportAccess}><CollectionReport /></FinancePageRoute>,
+    show: collectionReportAccess,
   },
   {
     path: "finance/salereport",
-    element: <SaleReport />,
-    show: [
-      { dept: 1, acc: 1 },
-      { dept: 6, acc: 1 },
-      { dept: 2, acc: 1 },
-    ],
+    element: <FinancePageRoute access={salesReportAccess}><SaleReport /></FinancePageRoute>,
+    show: salesReportAccess,
   },
   {
     path: "accounting/printcheque",
-    element: <PrintCheque />,
-    show:[
-      { dept: 1, acc: 1 },
-      { dept: 11, acc: 2 },
-    ],
+    element: <FinancePageRoute access={printChequeAccess}><PrintCheque /></FinancePageRoute>,
+    show: printChequeAccess,
   },
 ];
 

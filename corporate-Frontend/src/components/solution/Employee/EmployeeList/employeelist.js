@@ -1,3 +1,4 @@
+import { isItLead } from "../../../../config/itPageAccess";
 import React, { useEffect, useState } from "react";
 import useHeader from "../../../hook/useHeader";
 import Axios from "axios";
@@ -37,7 +38,7 @@ function EmployeeList() {
   }, [bearer]);
 
   const { user } = useAuth();
-  const auth = canManageEmployees(user);
+  const auth = isItLead(user) || canManageEmployees(user);
 
   const nav = useNavigate();
 

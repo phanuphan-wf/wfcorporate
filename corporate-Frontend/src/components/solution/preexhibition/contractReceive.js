@@ -97,7 +97,7 @@ export default function ContractReceive(props) {
       (d.Volume == 0.0 && d.DisOther != 0.0) ||
       d.SaleID === "0" ||
       d.ContractID == 0 ||
-      d.SignID == 0 ||
+      !Number(d.SignID) ||
       d.Grid == ""
     ) {
       return false;
@@ -132,11 +132,8 @@ export default function ContractReceive(props) {
         setPriceCorrection({ ...priceCorrection, historyID: r.data });
       });
     } catch (err) {
-      if (err.response.status == 400) {
-        alert(
-          "Error! - Add contract is not successful, please contract administrator",
-        );
-      }
+      alert(err.response?.data?.message || "Error! - Add contract is not successful, please contact administrator");
+      setSubmit(false);
     }
   };
 

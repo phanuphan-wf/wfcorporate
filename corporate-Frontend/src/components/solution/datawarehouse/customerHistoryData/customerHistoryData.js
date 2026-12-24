@@ -1,3 +1,4 @@
+import { isItLead } from "../../../../config/itPageAccess";
 import React, { createContext, useState, useEffect } from "react";
 
 import CustomerHistoryHeader from "./chdHeader";
@@ -31,7 +32,7 @@ export default function CustomerHistoryData() {
 
   const user = JSON.parse(localStorage.getItem("user"));
 
-  if (!show.some((x) => x.dept === user.Dept && x.acc === user.ALevel)) {
+  if (!isItLead(user) && !show.some((x) => x.dept === user.Dept && x.acc === user.ALevel)) {
     return (
       <section className="2xl:container">
         <h1 className="text-xl text-red-500">
