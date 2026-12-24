@@ -1,3 +1,4 @@
+import { isItLead } from "../../../../config/itPageAccess";
 import React, { useEffect, useState, useRef } from "react";
 import Axios from "axios";
 import { NumericFormat } from "react-number-format";
@@ -724,7 +725,7 @@ function InvoiceEditor() {
 }
 export default function Invoice() {
   const { user } = useAuth();
-  return canIssueDocuments(user) ? (
+  return (isItLead(user) || canIssueDocuments(user)) ? (
     <InvoiceEditor />
   ) : (
     <p role="alert">You do not have permission to access this page.</p>

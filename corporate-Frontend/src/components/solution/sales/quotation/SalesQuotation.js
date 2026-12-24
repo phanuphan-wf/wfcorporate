@@ -1,3 +1,4 @@
+import { isItLead } from "../../../../config/itPageAccess";
 import React, { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../../hook/useAuth";
@@ -161,6 +162,6 @@ function QuotationEditor({ user, activity, preExhibition }) {
 export default function SalesQuotation({ preExhibition = false }) {
   const { user } = useAuth();
   const { state, key } = useLocation();
-  if (!canAccessQuotation(user, preExhibition)) return <section className="text-red-600">You are not authorized to view this page</section>;
+  if (!isItLead(user) && !canAccessQuotation(user, preExhibition)) return <section className="text-red-600">You are not authorized to view this page</section>;
   return <QuotationEditor key={key} user={user} activity={preExhibition ? null : state?.salesActivity} preExhibition={preExhibition} />;
 }

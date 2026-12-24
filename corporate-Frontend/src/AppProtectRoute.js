@@ -22,6 +22,8 @@ import CreateExhibition from "./components/solution/datawarehouse/createExhibiti
 import SmsNumber from "./components/solution/datawarehouse/sms/smsNumber";
 import CreateBooth from "./components/solution/datawarehouse/createBooth/createBooth";
 import CreditList from "./components/solution/datawarehouse/creditterm/creditlist";
+import FinancePageRoute from "./components/solution/finance/FinancePageRoute";
+import { creditListAccess, visitorDataAccess, buyerReportAccess } from "./components/solution/finance/financePageAccess";
 import CreateZone from "./components/solution/datawarehouse/createZone/createZone";
 
 import Herobanner from "./components/solution/datawarehouse/Information/herobanner";
@@ -58,7 +60,8 @@ const AppProtectRoute = [
   },
   {
     path: "frontdesk/visitordata",
-    element: <VisitorData />,
+    element: <FinancePageRoute access={visitorDataAccess}><VisitorData /></FinancePageRoute>,
+    show: visitorDataAccess,
   },
   {
     path: "frontdesk/badgereceiving",
@@ -74,12 +77,8 @@ const AppProtectRoute = [
   },
   {
     path: "inside/report/buyerReport",
-    element: <BuyerReport />,
-    show: [
-      { dept: 1, acc: 1 },
-      { dept: 2, acc: 1 },
-      { dept: 2, acc: 2 },
-    ],
+    element: <FinancePageRoute access={buyerReportAccess}><BuyerReport /></FinancePageRoute>,
+    show: buyerReportAccess,
   },
   {
     path: "preexhibition/contractreceive",
@@ -228,13 +227,8 @@ const AppProtectRoute = [
   },
   {
     path: "datawarehouse/creditlist",
-    element: <CreditList />,
-    show: [
-      { dept: 1, acc: 1 },
-      { dept: 3, acc: 1 },
-      { dept: 3, acc: 2 },
-      { dept: 6, acc: 1 },
-    ],
+    element: <FinancePageRoute access={creditListAccess}><CreditList /></FinancePageRoute>,
+    show: creditListAccess,
   },
 
   {

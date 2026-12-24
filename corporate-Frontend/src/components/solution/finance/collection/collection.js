@@ -1,3 +1,4 @@
+import { isItLead } from "../../../../config/itPageAccess";
 ﻿import React, { useEffect, useState, useRef } from "react";
 
 import CollectionInfo from "./collection-info";
@@ -86,7 +87,7 @@ export default function Collection(props) {
 
   const user = JSON.parse(localStorage.getItem("user"));
 
-  if (!showPage.some((x) => x.dept === user.Dept && x.acc === user.ALevel)) {
+  if (!isItLead(user) && !showPage.some((x) => x.dept === user.Dept && x.acc === user.ALevel)) {
     return (
       <section className="2xl:container">
         <h1 className="text-xl text-red-500">

@@ -1,3 +1,4 @@
+import { isItLead } from "../../../../config/itPageAccess";
 import React, { createContext, useState, useRef } from "react";
 import ReactToPrint from "react-to-print";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -83,7 +84,7 @@ export default function ContractPrint({ salesMode = false }) {
 
   const [selectShow, setSelectShow] = useState({});
 
-  if (salesMode && !canAccessSalesActivity(user)) {
+  if (salesMode && !isItLead(user) && !canAccessSalesActivity(user)) {
     return <section className="text-red-600">You are not authorized to view this page</section>;
   }
 

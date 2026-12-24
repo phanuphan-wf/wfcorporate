@@ -1,3 +1,4 @@
+import { isItLead } from "../../../../config/itPageAccess";
 import React, { useState, useEffect, createContext, useRef } from "react";
 import AppRouteFinance from "../../../../AppRouteFinance";
 import ReportDateSelect from "./reportDateSelect";
@@ -55,7 +56,7 @@ export default function Report() {
 
   const user = JSON.parse(localStorage.getItem("user"));
 
-  if (!show.some((x) => x.dept === user.Dept && x.acc === user.ALevel)) {
+  if (!isItLead(user) && !show.some((x) => x.dept === user.Dept && x.acc === user.ALevel)) {
     return (
       <section className="2xl:container">
         <h1 className="text-xl text-red-500">

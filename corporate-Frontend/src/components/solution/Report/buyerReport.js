@@ -1,3 +1,4 @@
+import { isMarketingLead } from "../../../config/marketingPageAccess";
 import React, { createContext, useEffect, useState } from "react";
 import Axios from "axios";
 import useHeader from "../../hook/useHeader";
@@ -97,6 +98,7 @@ export default function BuyerReport(props) {
 
   const dept = JSON.parse(localStorage.getItem("user")).Dept;
   const acc = JSON.parse(localStorage.getItem("user")).ALevel;
+  const marketingLead = isMarketingLead({ Dept: dept, ALevel: acc });
 
   const initPages = [
     { page: "Demographic 1", active: true, data: <BR1 />, show: "all" },
@@ -197,7 +199,7 @@ export default function BuyerReport(props) {
                 className="cmb disabled:bg-slate-100"
                 id="customer"
                 onChange={(e) => cusfilterChange(e.target.value)}
-                disabled={(dept == 1 || dept == 2) && acc == 1 ? false : true}
+                disabled={!marketingLead && !((dept == 1 || dept == 2) && acc == 1)}
               >
                 <option value={"0"}>all</option>
                 {customer.map((c, i) => (
@@ -207,7 +209,7 @@ export default function BuyerReport(props) {
             </div>
             <div className="flex flex-wrap">
               {pages.map((p, i) => {
-                if (p.show == "all") {
+                if (p.show == "all" || marketingLead) {
                   return (
                     <div
                       key={"page" + i}

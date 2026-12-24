@@ -1,3 +1,4 @@
+import { isItLead } from "../../../../config/itPageAccess";
 import React, { useState, useEffect, useRef } from "react";
 import {
   FiCalendar,
@@ -145,7 +146,7 @@ export default function SalesActivity() {
   const pendingSave = useRef(null);
   const customerId = draft.customer?.id;
   useEffect(() => { setHistoryEditNotice(""); setEditingActivity(null); }, [customerId]);
-  const allowed = canAccessSalesActivity(user);
+  const allowed = isItLead(user) || canAccessSalesActivity(user);
   useEffect(() => {
     if (!allowed || !bearer) return;
     let active = true;
@@ -498,7 +499,7 @@ export default function SalesActivity() {
     }
   };
 
-  if (!canAccessSalesActivity(user))
+  if (!allowed)
     return (
       <section className="text-red-600 text-xl my-3">
         You are not authorized to view this page

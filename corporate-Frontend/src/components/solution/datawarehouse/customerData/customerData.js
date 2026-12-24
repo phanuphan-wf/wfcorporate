@@ -1,3 +1,4 @@
+import { isItLead } from "../../../../config/itPageAccess";
 import React,{createContext, useState} from "react";
 
 import CustomerHeader from "./customerHeader";
@@ -19,7 +20,7 @@ export default function CustomerData(){
 
 
 
-   if (!show.some((x) => x.dept === user.Dept && x.acc === user.ALevel)) {
+   if (!isItLead(user) && !show.some((x) => x.dept === user.Dept && x.acc === user.ALevel)) {
       return (
          <section className="2xl:container">
             <h1 className="text-xl text-red-500">

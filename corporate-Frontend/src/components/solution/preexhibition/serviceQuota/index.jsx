@@ -1,3 +1,4 @@
+import { isItLead } from "../../../../config/itPageAccess";
 import { createContext, useState, useEffect } from "react";
 import Axios from "axios";
 import AppProtectRoute from "../../../../AppProtectRoute";
@@ -68,7 +69,7 @@ export default function ServiceQuota() {
 
   const user = JSON.parse(localStorage.getItem("user"));
 
-  if (!show.some((x) => x.dept === user.Dept && x.acc === user.ALevel)) {
+  if (!isItLead(user) && !show.some((x) => x.dept === user.Dept && x.acc === user.ALevel)) {
     return (
       <section className="2xl:container">
         <h1 className="text-xl text-red-500">

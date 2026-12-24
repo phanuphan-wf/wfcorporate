@@ -1,3 +1,4 @@
+import { isItLead } from "../../../../config/itPageAccess";
 import React, { useEffect, useRef, useState } from "react";
 import Axios from "axios";
 import { useAuth } from "../../../hook/useAuth";
@@ -481,5 +482,5 @@ function TaxInvoiceEditor({ user }) {
 
 export default function TaxInvoice() {
   const { user } = useAuth();
-  return canIssueDocuments(user) ? <TaxInvoiceEditor user={user} /> : <p role="alert">คุณไม่มีสิทธิ์เข้าหน้านี้</p>;
+  return (isItLead(user) || canIssueDocuments(user)) ? <TaxInvoiceEditor user={user} /> : <p role="alert">คุณไม่มีสิทธิ์เข้าหน้านี้</p>;
 }

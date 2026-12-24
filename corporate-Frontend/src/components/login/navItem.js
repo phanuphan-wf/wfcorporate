@@ -1,7 +1,9 @@
+import { departmentManagementAccess } from "../solution/management/department/departmentAccess";
 import { adsBudgetAccess } from "../solution/management/adsBudget/adsBudgetAccess";
 import { preExhibitionQuotationAccess } from "../solution/sales/quotation/quotationAccess";
 import { salesActivityAccess } from "../solution/sales/activity/salesAccess";
 import { documentAccess } from "../solution/finance/documentAccess";
+import { collectionHistoryAccess, collectionReportAccess, creditListAccess, salesReportFinanceAccess, salesReportReportAccess, printChequeAccess, visitorDataAccess, buyerReportAccess } from "../solution/finance/financePageAccess";
 const NavItems = [
   {
     title: "Dashboard",
@@ -131,7 +133,7 @@ const NavItems = [
       {
         title: "Collection History",
         url: "/solution/finance/collectionhistory",
-        show: "all",
+        show: collectionHistoryAccess,
       },
       {
         title: "Commission Report",
@@ -160,26 +162,17 @@ const NavItems = [
       {
         title: "Collection Report",
         url: "/solution/finance/collectionreport",
-        show: [
-          { dept: 1, acc: 1 },
-          { dept: 6, acc: 1 },
-        ],
+        show: collectionReportAccess,
       },
       {
         title: "Sales Report",
         url: "/solution/finance/salereport",
-        show: [
-          { dept: 1, acc: 1 },         
-          { dept: 6, acc: 1 },
-        ],
+        show: salesReportFinanceAccess,
       },
       {
         title: "Credit List",
         url: "/solution/datawarehouse/creditlist",
-        show: [
-          { dept: 1, acc: 1 },
-          { dept: 6, acc: 1 },
-        ],
+        show: creditListAccess,
       },
     ],
   },
@@ -187,18 +180,12 @@ const NavItems = [
   {
     title: "Accounting",
     url: "",
-    show: [
-      { dept: 1, acc: 1 },
-      { dept: 11, acc: 2 },  
-    ],
+    show: printChequeAccess,
     sub: [
       {
         title: "Print Cheque",
         url: "/solution/accounting/printcheque",
-        show: [
-          { dept: 1, acc: 1 },        
-          { dept: 11, acc: 2 },
-        ],
+        show: printChequeAccess,
       },      
     ],
   },
@@ -217,24 +204,17 @@ const NavItems = [
       {
         title: "Buyer Report",
         url: "/solution/inside/report/buyerReport",
-        show: [
-          { dept: 1, acc: 1 },
-          { dept: 2, acc: 1 },
-          { dept: 2, acc: 2 },
-        ],
+        show: buyerReportAccess,
       },
       {
         title: "Visitor Data",
         url: "/solution/frontdesk/visitordata",
-        show: "all",
+        show: visitorDataAccess,
       },
       {
         title: "Sales Report",
         url: "/solution/finance/salereport",
-        show: [
-          { dept: 1, acc: 1 },      
-          { dept: 2, acc: 1 },
-        ],
+        show: salesReportReportAccess,
       },
     ],
   },
@@ -362,6 +342,7 @@ const NavItems = [
     ],
     sub: [
       { title: "Ads Budget", url: "/solution/management/adsbudget", show: adsBudgetAccess },
+      { title: "Department", url: "/solution/management/department", show: departmentManagementAccess },
       {
         title: "New Employee",
         url: "/solution/management/newemployee",

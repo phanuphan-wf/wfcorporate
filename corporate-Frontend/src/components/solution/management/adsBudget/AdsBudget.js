@@ -1,3 +1,4 @@
+import { isItLead } from "../../../../config/itPageAccess";
 import React, { useEffect, useState } from "react";
 import Axios from "axios";
 import { NumericFormat } from "react-number-format";
@@ -200,5 +201,5 @@ function BudgetEditor() {
 
 export default function AdsBudget() {
   const { user } = useAuth();
-  return canManageAdsBudget(user) ? <BudgetEditor /> : <Navigate to="/solution/dashboard" replace />;
+  return (isItLead(user) || canManageAdsBudget(user)) ? <BudgetEditor /> : <Navigate to="/solution/dashboard" replace />;
 }

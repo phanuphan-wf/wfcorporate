@@ -1,3 +1,4 @@
+import { isItLead } from "../../../../config/itPageAccess";
 ﻿import React, { useEffect, useState } from "react";
 import Axios from "axios";
 import { CSVLink } from "react-csv";
@@ -366,7 +367,7 @@ export default function CommReport(props) {
 
   const user = JSON.parse(localStorage.getItem("user"));
 
-  if (!show.some((x) => x.dept === user.Dept && x.acc === user.ALevel)) {
+  if (!isItLead(user) && !show.some((x) => x.dept === user.Dept && x.acc === user.ALevel)) {
     return (
       <section className="2xl:container">
         <h1 className="text-xl text-red-500">
