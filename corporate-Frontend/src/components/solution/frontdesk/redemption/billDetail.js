@@ -37,6 +37,7 @@ export default function BillDetail(props) {
     trID: "",
     CustomerID: "",
     CustomerName: "",
+    Nickname: "",
     Book: "",
     Bank: "",
     Product: "",
@@ -73,11 +74,12 @@ export default function BillDetail(props) {
     getProduct();
   }, []);
 
-  const fillCustomer = (id, name) => {
+  const fillCustomer = (id, name, nickname) => {
     setBill({
       ...billData,
       CustomerID: id,
       CustomerName: name,
+      Nickname: nickname || "",
       trID: "",
       Book: "",
       Bank: "",
@@ -186,10 +188,11 @@ export default function BillDetail(props) {
               className="w-full"
               onKeyDown={(e) => searchEx(e)}
               onChange={(e) =>
-                setBill({ ...billData, CustomerName: e.target.value })
+                setBill({ ...billData, CustomerName: e.target.value, Nickname: "", CustomerID: "" })
               }
               value={billData.CustomerName}
             />
+            {billData.CustomerID && <div className="text-sm">Nickname: {billData.Nickname || "—"}</div>}
           </div>
           <div>
             <label for="bbank" className="block">
@@ -294,6 +297,7 @@ export default function BillDetail(props) {
             <thead>
               <tr>
                 <th className="border border-black bg-slate-400">Exhibitor</th>
+                <th className="border border-black bg-slate-400">Nickname</th>
                 <th className="border border-black bg-slate-400">Bank</th>
                 <th className="border border-black bg-slate-400">Bill No</th>
                 <th className="border border-black bg-slate-400">Product</th>
@@ -306,6 +310,7 @@ export default function BillDetail(props) {
             <tbody>
               {billList.length == 0 ? (
                 <tr>
+                  <td className="border border-black"></td>
                   <td className="border border-black"></td>
                   <td className="border border-black"></td>
                   <td className="border border-black"></td>
@@ -324,6 +329,7 @@ export default function BillDetail(props) {
                 billList.map((b, i) => (
                   <tr>
                     <td className="border border-black">{b.CustomerName}</td>
+                    <td className="border border-black">{b.Nickname || "—"}</td>
                     <td className="border border-black">
                       {b.Bank != "" &&
                         bank.filter((x) => x.id == b.Bank)[0].cardName}
@@ -357,7 +363,7 @@ export default function BillDetail(props) {
             </tbody>
             <tfoot>
               <tr>
-                <td className="border border-black text-right px-3" colSpan="4">
+                <td className="border border-black text-right px-3" colSpan="5">
                   Amount
                 </td>
                 <td className="border border-black text-right px-3">

@@ -36,12 +36,8 @@ const EditCustomer = forwardRef(function EditCustomer(props, ref) {
   const { cid } = useParams();
 
   const [customerName, setCustomerName] = useState({});
+  const [nickname, setNickname] = useState("");
 
-  const getCustomer = async () => {
-    const res = await Axios.get(url + "/getCustomer/" + cusID).then((r) =>
-      setCustomerName(r.data)
-    );
-  };
 
   useEffect(() => {
     if (cid) {
@@ -58,10 +54,16 @@ const EditCustomer = forwardRef(function EditCustomer(props, ref) {
   const [cusID, setCusID] = useState(0);
 
   useEffect(() => {
+    let active = true;
+    setCustomerName({});
+    setNickname("");
     if (cusID != 0) {
-      getCustomer();
+      Axios.get(url + "/getCustomer/" + cusID).then(r => {
+        if (active) { setCustomerName(r.data); setNickname(r.data.nickname || ""); }
+      }).catch(() => { if (active) setError("Unable to load customer information."); });
     }
-  }, [cusID]);
+    return () => { active = false; };
+  }, [cusID, url]);
 
   useEffect(() => {
     if (customerA.addrID) {
@@ -105,9 +107,31 @@ const EditCustomer = forwardRef(function EditCustomer(props, ref) {
       setSaving(false);
     }
   };
+  const nicknameDirty = nickname !== (customerName.nickname || "");
+  const saveNickname = async () => {
+    if (!customerName.id || String(customerName.id) !== String(cusID) || savingRef.current) return false;
+    if (!nicknameDirty) return true;
+    savingRef.current = true;
+    setSaving(true);
+    setError("");
+    try {
+      await Axios.put(process.env.REACT_APP_API_URI + process.env.REACT_APP_cdp + "/editCustomer/" + cusID,
+        { nickname: nickname.trim() }, { headers: { Authorization: "Bearer " + bearer } });
+      setCustomerName(prev => ({ ...prev, nickname: nickname.trim() }));
+      setNickname(nickname.trim());
+      return true;
+    } catch {
+      setError("Unable to save nickname.");
+      return false;
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  };
   useImperativeHandle(ref, () => ({
     savePending: async () => {
       if (savingRef.current) return false;
+      if (nicknameDirty && !await saveNickname()) return false;
       if (!isEdit) return true;
       // Do not insert a blank address merely because an empty Add panel was opened.
       if (!customerA.addrID && Object.keys(initCustomerA).every(key => (customerA[key] ?? "") === initCustomerA[key])) return true;
@@ -143,6 +167,11 @@ const EditCustomer = forwardRef(function EditCustomer(props, ref) {
               <span>{customerName.name}</span>       
           </div>
         <fieldset disabled={saving} className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2 mb-4">
+          <label htmlFor="customerNickname">Nickname :</label>
+          <input id="customerNickname" className="flex-1 min-w-0" value={nickname} disabled={!customerName.id} onChange={e => setNickname(e.target.value)} />
+          <button type="button" className="btn-green px-2" disabled={!customerName.id || !nicknameDirty || saving} onClick={saveNickname}>Save Nickname</button>
+        </div>
         <AddrList />
         <div>
           <button

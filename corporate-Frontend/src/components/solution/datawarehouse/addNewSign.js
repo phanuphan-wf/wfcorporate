@@ -90,6 +90,7 @@ export default function AddNewSign(props) {
         <div className="flex items-center gap-2 mt-4">
           <div>Customer Name :</div>
           <div>{customer.name}</div>
+          <div>Nickname: {customer.nickname || "—"}</div>
         </div>
         <div className={wizard ? "border rounded-lg p-3 sm:p-4 mt-4" : ""}>
           {wizard && <><h2 className="font-medium">Contact Person Details</h2><p className="text-sm text-gray-500">Optional. Leave blank to continue, or use Save &amp; Add Another for multiple contacts.</p></>}

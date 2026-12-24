@@ -201,6 +201,7 @@ export default function CreditListData() {
           <thead>
             <tr className="border-l border-b border-r border-t border-black">             
               <th className="bg-zinc-100 border-l border-b border-r border-black">Customer</th>
+              <th className="bg-zinc-100 border-l border-b border-r border-black">Nickname</th>
               <th className="bg-zinc-100 border-l border-b border-r border-black">Credit 1</th>
               <th className="bg-zinc-100 border-l border-b border-r border-black">Credit 2</th>
               <th className="bg-zinc-100 border-l border-b border-r border-black">
@@ -218,6 +219,7 @@ export default function CreditListData() {
               hisfilter.map((row, index) => (
                 <tr key={row.id} className="border-l border-b border-r border-black">    
                   <td className="border-t border-l border-r border-black p-2">{row.name}</td>
+                  <td className="border-t border-l border-r border-black p-2">{row.nickname || "—"}</td>
                   <td className="border-t border-l border-r border-black p-2 text-center">
                     {row.term1}
                   </td>

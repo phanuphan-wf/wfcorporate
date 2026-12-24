@@ -161,6 +161,7 @@ export default function CustomerInfo() {
               </button>
             </div>
           </div>
+          <div className="mb-2">Nickname: {customerA.nickname || "—"}</div>
           <div className="flex items-start">
             <div className="mr-2">Address :</div>
             <span>{consoleAddr()}</span>

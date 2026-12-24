@@ -27,7 +27,7 @@ export default function PrintOptions() {
     setNameCheckbox((prev) => {
       
       if (name === "printAll") return ["printAll"];
-      if (name === "sumReport") return ["sumReport"];
+      if (name === "sumReport") return prev.includes("sumReport") ? ["printAll"] : ["sumReport"];
 
       
       if (name === "wSale" || name === "wZone") {
@@ -104,7 +104,8 @@ export default function PrintOptions() {
   }, [isDisabled]);
 
   useEffect(() => {
-    setPrint(initialData);    
+    setNameCheckbox([]);
+    setPrint(initialData);
   }, [filter.exID]);
 
   return (

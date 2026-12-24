@@ -68,11 +68,14 @@ export default function CustomerName(props) {
           }
           value={customerName.Name}
         />
+        <label htmlFor="txtNickname" className="block mt-2">Nickname</label>
+        <input id="txtNickname" className="w-full" value={customerName.Nickname || ""} onChange={(e) => setCustomerName({ ...customerName, Nickname: e.target.value })} />
         {status === "loading" && <p className="text-xs text-gray-500">Checking customer names...</p>}
         {status === "error" && <p className="text-xs text-red-600">Unable to check names. The server will verify when saving.</p>}
         {matches.length > 0 && <div className="border rounded-md mt-1 p-2 max-h-52 overflow-auto bg-white">
           <div className="text-sm font-medium">Existing customers — check before adding</div>
-          {matches.map((item, i) => <div key={i} className={"py-1 text-sm break-words " + (item.exact ? "text-red-600 font-semibold" : "")}>{item.name}{item.exact ? " — Already exists" : ""}</div>)}
+          <div className="grid grid-cols-2 gap-2 text-xs text-zinc-500"><span>Customer Name</span><span>Nickname</span></div>
+          {matches.map((item, i) => <div key={i} className={"grid grid-cols-2 gap-2 py-1 text-sm break-words " + (item.exact ? "text-red-600 font-semibold" : "")}><span>{item.name}{item.exact ? " — Already exists" : ""}</span><span>{item.nickname || "—"}</span></div>)}
         </div>}
         {status === "ready" && matches.length === 0 && <p className="text-xs text-green-700">No similar names found.</p>}
         </div>

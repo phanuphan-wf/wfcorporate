@@ -84,7 +84,7 @@ const ContractCompany = (props) => {
       const res = await Axios.get(url + "/getAddr/" + id, { headers: { Authorization: "Bearer " + bearer } });
       if (currentCustomer.current !== id) return;
       const data = res.data || {};
-      setContract(prev => ({ ...prev, addr: consoleAddr(data) || "", tel: data.tel || "", fax: data.fax || "", email: data.email || "" }));
+      setContract(prev => ({ ...prev, nickname: data.nickname || "", addr: consoleAddr(data) || "", tel: data.tel || "", fax: data.fax || "", email: data.email || "" }));
     } catch {
       if (currentCustomer.current === id) setLoadError("ไม่สามารถเรียกข้อมูลที่อยู่ได้ กรุณาตรวจสอบข้อมูล");
     }
@@ -93,7 +93,7 @@ const ContractCompany = (props) => {
   const fillName = useCallback((id, name) => {
     currentCustomer.current = id;
     setLoadError("");
-    setContract(prev => ({ ...prev, company: name, name: "", pos: "", pid: "", addr: "", tel: "", fax: "", email: "" }));
+    setContract(prev => ({ ...prev, company: name, nickname: "", name: "", pos: "", pid: "", addr: "", tel: "", fax: "", email: "" }));
     setCid(id);
     getSignperson(id);
     getCustomerAddress(id);
@@ -159,6 +159,7 @@ const ContractCompany = (props) => {
           search
         </button>
       </div>
+      <div className="my-1 flex gap-2"><span className="w-[150px]">Nickname</span><span>{contract.nickname || "—"}</span></div>
       <div className="my-1 flex items-center max-md:flex-wrap">
         <label htmlFor="txt-company" className="w-[150px]">
           โดย

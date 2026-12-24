@@ -68,7 +68,7 @@ function QuotationEditor({ user, activity, preExhibition }) {
     } finally { setBusy(false); }
   };
   const textInput = (key, props = {}) => <input className={fieldClass} value={doc[key]} onChange={e => update({ [key]: e.target.value })} {...props} />;
-  const matchingCustomers = demoCustomers.filter(c => c.name.includes(query.trim()) || c.contacts.some(p => p.name.includes(query.trim())));
+  const matchingCustomers = demoCustomers.filter(c => c.name.includes(query.trim()) || (c.nickname || "").includes(query.trim()) || c.contacts.some(p => p.name.includes(query.trim())));
   const customerOptions = doc.activityId ? [doc.customer] : matchingCustomers;
   const exhibitionOptions = doc.activityId ? [doc.exhibition] : demoExhibitions;
   return <section className="w-full max-w-screen-xl mx-auto space-y-4 pb-8">
@@ -103,10 +103,11 @@ function QuotationEditor({ user, activity, preExhibition }) {
             const customer = demoCustomers.find(c => c.id === e.target.value) || null;
             update({ customer, contactId: customer?.contacts[0]?.id || "" });
           }}>
-            <option value="">เลือกลูกค้า</option>{(doc.customer && !customerOptions.some(c => c.id === doc.customer.id) ? [doc.customer, ...customerOptions] : customerOptions).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+            <option value="">เลือกลูกค้า</option>{(doc.customer && !customerOptions.some(c => c.id === doc.customer.id) ? [doc.customer, ...customerOptions] : customerOptions).map(c => <option key={c.id} value={c.id}>{c.name}{c.nickname ? " · " + c.nickname : ""}</option>)}
           </select>
         </Field>
         {doc.customer && <>
+          <Field label="Nickname"><div>{doc.customer.nickname || "—"}</div></Field>
           <Field label="Address"><textarea className={fieldClass} rows={2} readOnly={!doc.activityId} value={doc.customer.address} onChange={e => update({ customer: { ...doc.customer, address: e.target.value } })} /></Field>
           <Field label="Contact Person"><select className={fieldClass} value={doc.contactId} onChange={e => update({ contactId: e.target.value })}><option value="">ไม่ระบุ</option>{doc.customer.contacts.map(c => <option key={c.id} value={c.id}>{c.name || "ผู้ติดต่อจาก Sales Activity"}</option>)}</select></Field>
           <p className="text-sm text-zinc-600">โทร. {doc.customer.contacts.find(c => String(c.id) === String(doc.contactId))?.phone || doc.customer.phone || "—"}</p>

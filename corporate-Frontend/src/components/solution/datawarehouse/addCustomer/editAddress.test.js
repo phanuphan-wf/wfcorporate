@@ -19,7 +19,7 @@ beforeEach(() => {
   document.body.appendChild(container);
   root = createRoot(container);
   onClose = jest.fn();
-  Axios.get.mockImplementation(url => Promise.resolve({ data: url.includes("/getAddr/") ? [address] : url.includes("/getCustomer/") ? { name: "Example" } : url.endsWith("/getProvince") ? [{ id: 1, name: "Bangkok" }, { id: 2, name: "Chiang Mai" }] : url.endsWith("/getDistrict/1") ? [{ id: 11, name: "District 1" }] : url.endsWith("/getSubDistrict/11") ? [{ id: 111, name: "Subdistrict 1", zip: 10100 }] : [] }));
+  Axios.get.mockImplementation(url => Promise.resolve({ data: url.includes("/getAddr/") ? [address] : url.includes("/getCustomer/") ? { id: 123, name: "Example", nickname: "Old alias" } : url.endsWith("/getProvince") ? [{ id: 1, name: "Bangkok" }, { id: 2, name: "Chiang Mai" }] : url.endsWith("/getDistrict/1") ? [{ id: 11, name: "District 1" }] : url.endsWith("/getSubDistrict/11") ? [{ id: 111, name: "Subdistrict 1", zip: 10100 }] : [] }));
   Axios.put.mockResolvedValue({ status: 200 });
   Axios.post.mockResolvedValue({ status: 200 });
 });
@@ -89,5 +89,15 @@ test("Save & Close with an unopened or empty add form does not insert an address
   await click("Save & Close");
   expect(Axios.post).not.toHaveBeenCalled();
   expect(Axios.put).not.toHaveBeenCalled();
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+test("Save & Close saves only the changed nickname when the address is unchanged", async () => {
+  await renderModal(PrintAddressModal);
+  expect(container.querySelector("#customerNickname").value).toBe("Old alias");
+  await change("customerNickname", "New alias");
+  await click("Save & Close");
+  expect(Axios.put).toHaveBeenCalledTimes(1);
+  expect(Axios.put).toHaveBeenCalledWith(expect.stringContaining("/editCustomer/123"), { nickname: "New alias" }, expect.any(Object));
   expect(onClose).toHaveBeenCalledTimes(1);
 });

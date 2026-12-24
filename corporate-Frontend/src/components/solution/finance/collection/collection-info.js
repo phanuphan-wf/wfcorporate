@@ -281,6 +281,7 @@ export default function CollectionInfo(props) {
                   className="disabled:bg-gray-200 w-full"
                 />
               </div>
+              <div className="flex gap-2"><span className="w-[150px]">Nickname</span><span>{customerData[0]?.nickname || "—"}</span></div>
               <div className="flex items-center">
                 <label htmlFor="BoothNo" className="w-[125px]">
                   Booth No

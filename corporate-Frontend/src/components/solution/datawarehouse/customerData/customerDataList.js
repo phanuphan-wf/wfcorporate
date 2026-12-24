@@ -128,6 +128,7 @@ export default function CustomerDataList() {
                                 <tr>
                                     <th className="bg-zinc-100 rounded-tl-md p-2">no#</th>
                                     <th className="bg-zinc-100 border-l-2 border-gray-200 p-2">Exhibitor Name</th>
+                                    <th className="bg-zinc-100 border-l-2 border-gray-200 p-2">Nickname</th>
                                     <th className="bg-zinc-100 border-l-2 border-gray-200 p-2">Address</th>                            
                                     <th className="bg-zinc-100 border-l-2 border-gray-200 p-2">Tel</th>                                                                             
                                 </tr>
@@ -142,6 +143,7 @@ export default function CustomerDataList() {
                                         >
                                             {data.name}
                                         </td>
+                                        <td className="border-t-2 border-l-2 border-zinc-100 p-2 break-words">{data.nickname || "—"}</td>
                                         <td className="text-center border-t-2 border-l-2 border-zinc-100 p-2">{formatAddress(data)}</td>
                                         <td className="border-t-2 border-l-2 border-r-2 border-zinc-100 p-2 whitespace-nowrap text-center">{formatPhone(data.tel)}</td>
                                     </tr>

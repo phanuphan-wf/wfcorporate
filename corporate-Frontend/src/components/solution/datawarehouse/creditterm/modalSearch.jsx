@@ -124,16 +124,17 @@ export default function ModalSeach(props) {
 
             {/*-- Modal body --*/}
             <div className="p-6 space-y-6 max-h-[60vh] overflow-y-scroll">
-              <ul>
-                {customer.map((c) => (
-                  <li
-                    onClick={() => nameClick(c.id, c.name, customer)}
-                    className="cursor-pointer w-fit"
-                  >
-                    {c.name}
-                  </li>
-                ))}
-              </ul>
+              <table className="w-full text-left">
+                <thead><tr className="border-b"><th className="p-2 text-left">Customer Name</th><th className="p-2 text-left">Nickname</th></tr></thead>
+                <tbody>
+                  {customer.map((c, i) => (
+                    <tr key={i} className="border-b hover:bg-gray-50 cursor-pointer" onClick={() => nameClick(c.id, c.name, customer)}>
+                      <td className="p-2 break-words"><button type="button" className="text-left w-full">{c.name}</button></td>
+                      <td className="p-2 break-words">{c.nickname || "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
             {/*-- Modal footer --*/}
             <div className="flex items-center p-6 space-x-2 border-t border-gray-200 rounded-b justify-between">

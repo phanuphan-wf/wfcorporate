@@ -12,7 +12,7 @@ const initCustomerA = {
   Tel: "", Fax: "", web: "", email: "", TaxID: "", TaxName: "", Branch: "1", subBranch: "000",
 };
 const initCustomerName = {
-  TypeID: 1, Name: "", logo: "", FromExhibition: "WorldFair", newcus: false,
+  TypeID: 1, Name: "", Nickname: "", logo: "", FromExhibition: "WorldFair", newcus: false,
 };
 
 export default function AddNewCus() {

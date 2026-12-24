@@ -228,9 +228,11 @@ test("editing company details refreshes the primary address without losing the s
     { useAdd: false, street: "Tax address" },
     { useAdd: true, street: "New address", province: "Bangkok", tel: "021234567", email: "new@example.com", web: "example.com", fax: "@newcompany" },
   ] });
+  Axios.get.mockResolvedValueOnce({ data: { nickname: "Example alias" } });
   await act(async () => dialog.querySelector("button").click());
-  expect(Axios.get).toHaveBeenLastCalledWith(expect.stringContaining("/getAddr/1"), { headers: { Authorization: "Bearer mock-token" } });
+  expect(Axios.get).toHaveBeenCalledWith(expect.stringContaining("/getAddr/1"), { headers: { Authorization: "Bearer mock-token" } });
   expect(container.textContent).toContain("New address Bangkok");
+  expect(container.textContent).toContain("Example alias");
   expect(container.textContent).not.toContain("Tax address");
   expect(container.textContent).toContain("@newcompany");
   expect(container.textContent).toContain("new@example.com");

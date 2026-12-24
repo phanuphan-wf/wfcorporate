@@ -88,6 +88,7 @@ function SelectCustomer() {
                 value={search}
               />
             </div>
+            <div className="flex gap-2"><span className="w-[140px]">Nickname</span><span>{customer[0]?.nickname || "—"}</span></div>
             <div className="flex items-center">
               <label htmlFor="cBooth" className="w-[140px]">
                 Booth No

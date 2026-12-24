@@ -52,7 +52,7 @@ export function initialQuotation(user, activity, today = dateInBangkok()) {
   const handoff = activity?.activityId && activity.customerId && activity.exhibitionId ? activity : null;
   return {
     activityId: handoff?.activityId || null,
-    customer: handoff ? { id: handoff.customerId, name: handoff.customerName, address: handoff.customerAddress || "", phone: handoff.customerPhone || "", contacts: handoff.contactId ? [{ id: handoff.contactId, name: handoff.contactName || "", phone: handoff.contactPhone || "" }] : [] } : null,
+    customer: handoff ? { id: handoff.customerId, name: handoff.customerName, nickname: handoff.customerNickname || "", address: handoff.customerAddress || "", phone: handoff.customerPhone || "", contacts: handoff.contactId ? [{ id: handoff.contactId, name: handoff.contactName || "", phone: handoff.contactPhone || "" }] : [] } : null,
     exhibition: handoff ? { id: handoff.exhibitionId, name: handoff.exhibitionName, venue: "", startDate: "", endDate: "" } : null,
     contactId: handoff?.contactId || "",
     date: today, validUntil: addDays(today, 14),

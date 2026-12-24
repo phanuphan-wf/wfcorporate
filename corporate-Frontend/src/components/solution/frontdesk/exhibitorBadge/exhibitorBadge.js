@@ -76,8 +76,8 @@ export default function ExhibitorBadge(props) {
     }
   };
 
-  const fillName = (id, name) => {
-    setExData({ id: id, name: name });
+  const fillName = (id, name, nickname) => {
+    setExData({ id: id, name: name, nickname });
     setExName(name);
     setModalShow(false);
   };
@@ -141,7 +141,7 @@ export default function ExhibitorBadge(props) {
     const res = await Axios.get(url + "/getExName/" + id).then((r) => {
       if (r.status == 200) {
         let c = r.data;
-        fillName(c.id, c.name);
+        fillName(c.id, c.name, c.nickname);
       }
     });
   };
@@ -287,6 +287,7 @@ export default function ExhibitorBadge(props) {
                   </div>
                 </div>
               </div>
+              {exData.id ? <div className="text-sm mt-1">Nickname: {exData.nickname || "—"}</div> : null}
 
               <ReceiveList />
 

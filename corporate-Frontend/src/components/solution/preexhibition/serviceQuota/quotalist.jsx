@@ -199,6 +199,7 @@ export default function QuotaList() {
       <table>
         <tr>
           <th className="text-start">Customer Name</th>
+          <th className="text-start">Nickname</th>
           <th className="border-l text-center w-[10%]">B.QTY</th>
           <th className="border-l text-center w-[10%]">Quota</th>
           <th className="border-l text-center w-[10%]">Used</th>
@@ -208,6 +209,7 @@ export default function QuotaList() {
         {quotaList.map((q, i) => (
           <tr key={`list-${i}`} className="border-t">
             <td className="py-1 border-l-0 pr-16">{q.name}</td>
+            <td className="py-1 pr-4">{q.nickname || "—"}</td>
             <td className="border-l border-gray-200 text-center py-1 px-6">
               {q.booth}
             </td>

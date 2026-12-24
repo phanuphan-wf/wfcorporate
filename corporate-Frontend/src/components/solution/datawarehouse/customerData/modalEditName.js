@@ -15,6 +15,7 @@ export default function ModalEditName(props) {
 
     // State สำหรับเก็บข้อมูลฝั่ง New
     const [newName, setNewName] = useState("");
+    const [nickname, setNickname] = useState("");
     const [newType, setNewType] = useState(1);
 
     const [ctype, setCtype] = useState([]); 
@@ -26,69 +27,6 @@ export default function ModalEditName(props) {
             setCtype(res.data);
         } catch (error) {
             console.error("Error fetching customer types:", error);
-        }
-    };
-
-    const subName = (nameStr = "") => {
-        if (!nameStr || ctype.length === 0) {
-            setCtType(1);
-            setCtName(nameStr || "");
-
-            return;
-        }
-
-        const trimmedName = nameStr.trim();
-
-        // 1. เคสพิเศษ: บริษัทจำกัดมหาชน (ID: 7) เช่น "บริษัท เมเจอร์ ซีนีแพล็ก กรุ๊ป (มหาชน) จำกัด"
-        if (trimmedName.startsWith("บริษัท") && trimmedName.includes("มหาชน")) {
-            setCtType(7);
-            setNewType(7);
-            let remaining = trimmedName.replace(/^บริษัท\s*/, ""); // ตัด "บริษัท " ข้างหน้า
-            remaining = remaining.replace(/\s*\(มหาชน\)\s*จำกัด$/, ""); // ตัด "(มหาชน) จำกัด" ข้างหลัง
-            remaining = remaining.replace(/\s*จำกัด\s*\(มหาชน\)$/, ""); // เผื่อกรณีสลับคำ
-            setCtName(remaining.trim());
-            setNewName("");
-            return;
-        }
-
-        // 2. เคสพิเศษ: บริษัทจำกัดทั่วไป (ID: 2) เช่น "บริษัท เครี่ เดอะเดย์ บายจา จำกัด"
-        if (trimmedName.startsWith("บริษัท") && trimmedName.endsWith("จำกัด")) {
-            setCtType(2);
-            setNewType(2);
-            let remaining = trimmedName.replace(/^บริษัท\s*/, ""); // ตัด "บริษัท " ข้างหน้า
-            remaining = remaining.replace(/\s*จำกัด$/, "");      // ตัด " จำกัด" ข้างหลัง
-            setCtName(remaining.trim());
-            setNewName("");
-            return;
-        }
-
-        // 3. เคสทั่วไปสำหรับประเภทอื่นๆ
-        const validTypes = ctype.filter((t) => t.type && t.type.trim() !== "");
-        const sortedCtype = [...validTypes].sort((a, b) => b.type.trim().length - a.type.trim().length);
-
-        let matchedType = sortedCtype.find((t) => trimmedName.startsWith(t.type.trim()));
-        if (!matchedType) {
-            matchedType = sortedCtype.find((t) => {
-                const cleanType = t.type.trim();
-                return trimmedName.endsWith(cleanType) || trimmedName.includes(cleanType);
-            });
-        }
-
-        if (matchedType) {
-            const cleanType = matchedType.type.trim();
-            const regex = new RegExp(cleanType, 'g');
-            const remainingName = trimmedName.replace(regex, "").trim();
-
-            setCtType(matchedType.id);
-            setNewType(matchedType.id);
-            setCtName(remainingName);
-            setNewName("");
-        } else {
-            // ถ้าไม่เข้าเงื่อนไขไหนเลย ให้เป็น ID 1 (none)
-            setCtType(1);
-            setNewType(1);
-            setCtName(trimmedName);
-            setNewName("");
         }
     };
 
@@ -113,6 +51,7 @@ export default function ModalEditName(props) {
         const playload = {
             name: newName.trim(),
             type: newType,
+            nickname: nickname.trim(),
         };
         try {            
             await Axios.put(url + "/editCustomer/" + ctID, playload);                       
@@ -129,9 +68,14 @@ export default function ModalEditName(props) {
 
   
     useEffect(() => {
+       if (!props.show) return;
        getType();
-       subName(props.data.name);
-    },[props]);
+       setCtName(props.data.rawName ?? props.data.name ?? "");
+       setNewName(props.data.rawName ?? props.data.name ?? "");
+       setCtType(props.data.typeId ?? 1);
+       setNewType(props.data.typeId ?? 1);
+       setNickname(props.data.nickname ?? "");
+    },[props.show, props.data]);
 
     useEffect(() => {
       // console.log(props.data.id);
@@ -227,6 +171,10 @@ export default function ModalEditName(props) {
                                     placeholder="Enter new name"
                                 />        
                             </div>   
+                            <div className="flex gap-2 mt-3 items-center">
+                                <label htmlFor="ctNickname" className="w-1/3">Nickname :</label>
+                                <input id="ctNickname" className="w-2/3 border rounded px-2 py-1" value={nickname} onChange={e => setNickname(e.target.value)} />
+                            </div>
                             </ul>
                         </div>
 

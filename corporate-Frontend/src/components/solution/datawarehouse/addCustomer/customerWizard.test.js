@@ -72,3 +72,15 @@ test("duplicate rejected by server even when suggestion did not find it", async 
   expect(container.textContent).toContain("Customer name already exists");
   expect(mockNavigate).not.toHaveBeenCalled();
 });
+
+test("optional nickname is sent with the new customer without replacing the legal name", async () => {
+  await render();
+  act(() => {
+    const field = container.querySelector("#txtNickname");
+    field.value = "Example alias";
+    Simulate.change(field);
+  });
+  await act(async () => { save().click(); });
+  expect(Axios.post).toHaveBeenCalledWith(expect.stringContaining("/addNewCus"),
+    expect.objectContaining({ Name: "Example", Nickname: "Example alias" }), expect.any(Object));
+});

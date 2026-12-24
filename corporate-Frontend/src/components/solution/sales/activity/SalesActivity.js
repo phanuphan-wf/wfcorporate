@@ -326,12 +326,14 @@ export default function SalesActivity() {
     setRefreshingAddress(true);
     setAddressError("");
     try {
-      const { data } = await Axios.get(url + "/getAddr/" + customerId, {
-        headers: { Authorization: "Bearer " + bearer },
-      });
+      const [{ data }, { data: info }] = await Promise.all([
+        Axios.get(url + "/getAddr/" + customerId, { headers: { Authorization: "Bearer " + bearer } }),
+        Axios.get(url + "/getCustomer/" + customerId, { headers: { Authorization: "Bearer " + bearer } }),
+      ]);
       if (!Array.isArray(data)) throw new Error("Invalid address response");
       const addr = data.find(a => a.useAdd === true);
       const details = {
+        nickname: info.nickname || "",
         address: addr ? [addr.street, addr.subDistrict, addr.district, addr.province, addr.postal].filter(v => String(v ?? "").trim()).join(" ") : "",
         phone: addr?.tel || "", email: addr?.email || "", web: addr?.web || "", line: addr?.fax || "",
       };
@@ -448,6 +450,7 @@ export default function SalesActivity() {
             activityId: saved.activityId,
             customerId: payload.customerId,
             customerName: draft.customer.name,
+            customerNickname: draft.customer.nickname,
             contactId: payload.contactId,
             ...(destination.kind === "quotation" ? {
               customerAddress: draft.customer.address,
@@ -537,6 +540,9 @@ export default function SalesActivity() {
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 rounded-md border border-green-200 bg-green-50 p-3">
                   <div className="font-medium min-w-0 break-words">{draft.customer.name}</div>
                   <div className="col-span-2 row-start-2 min-w-0 break-words space-y-1">
+                    <div className="text-sm text-zinc-700">
+                      Nickname: {draft.customer.nickname || "—"}
+                    </div>
                     <div className="text-sm text-zinc-700">
                       ที่อยู่: {draft.customer.address}
                     </div>
@@ -656,7 +662,7 @@ export default function SalesActivity() {
                         placeholder={
                           searchMode === "person"
                             ? "ชื่อผู้ติดต่อ / โทรศัพท์"
-                            : "ชื่อบริษัท / แบรนด์ / โทรศัพท์"
+                            : "ชื่อบริษัท / Nickname / แบรนด์ / โทรศัพท์"
                         }
                       />
                     </div>
@@ -679,6 +685,9 @@ export default function SalesActivity() {
                             <FiUserPlus size={14} aria-hidden="true" /> Add new
                           </button>
                         </div>
+                      )}
+                      {lookupKey === currentKey && lookup === "ready" && results.length > 0 && (
+                        <div className="grid grid-cols-2 gap-2 px-3 py-1 text-xs font-medium text-zinc-500"><span>Customer Name</span><span>Nickname</span></div>
                       )}
                       {lookupKey === currentKey &&
                       lookup === "ready" &&
@@ -712,7 +721,7 @@ export default function SalesActivity() {
                                   ? "text-sm text-zinc-700"
                                   : "font-medium")
                               }>
-                              {c.name}
+                              <span className="grid grid-cols-2 gap-2"><span>{c.name}</span><span className="text-sm text-zinc-600">{c.nickname || "—"}</span></span>
                             </span>
                             {!contact && (
                               <span className="block text-sm text-zinc-500">
@@ -742,7 +751,7 @@ export default function SalesActivity() {
                     <p className="text-xs text-zinc-500 mt-1">
                       {searchMode === "person"
                         ? "ค้นหาด้วยชื่อบุคคลหรือเบอร์โทร"
-                        : "ค้นหาด้วยชื่อบริษัท แบรนด์ หรือเบอร์โทร"}
+                        : "ค้นหาด้วยชื่อบริษัท Nickname แบรนด์ หรือเบอร์โทร"}
                     </p>
                   )}
                 </div>
