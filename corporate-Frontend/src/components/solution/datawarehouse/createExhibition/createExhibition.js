@@ -11,6 +11,7 @@ export default function CreateExhibition(props) {
 
   const { BlobServiceClient } = require("@azure/storage-blob");
 
+
   const [logo, setLogo] = useState({});
   const initData = {
     ExhibitionID: "",
@@ -60,6 +61,7 @@ export default function CreateExhibition(props) {
   }, []);
 
   const clickCancel = () => {
+    setIsEdit(false);
     setData(initData);
     setLogo({});
     document.getElementById("logo").value = "";
@@ -78,6 +80,7 @@ export default function CreateExhibition(props) {
     const blobClient = containerClient.getBlockBlobClient(name);
     const options = { blobHTTPHeaders: { blobContentType: pic.type } };
     await blobClient.uploadData(pic, options);
+
   }
 
   const submitData = async () => {
@@ -108,9 +111,12 @@ export default function CreateExhibition(props) {
       dat.Logo = logo.p_name + logo.type;
     }
 
+    console.log(dat);
+
     const res = await Axios.post(url + "/addExhibition", dat).then((r) => {
       if (r.status == 200) {
         alert("Save success.");
+        getExhibitionList();
         clickCancel();
       } else {
         alert("Save failed.");
@@ -121,6 +127,157 @@ export default function CreateExhibition(props) {
   useEffect(() => {
     console.log(logo);
   }, [logo]);
+
+
+  const [exhibitionList, setExhibitionList] = useState([]);
+  const getExhibitionList = async () => {
+    try {
+      const res = await Axios.get(url + "/getExhibitionList").then((r) =>
+        setExhibitionList(r.data)
+      );
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
+  const [isEdit, setIsEdit] = useState(false);
+  const toDateInputValue = (value, fallback) => {
+    if (!value) return fallback;
+    const str = String(value);
+    if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10);
+
+    const d = new Date(str);
+    if (Number.isNaN(d.getTime())) return fallback;
+
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd}`;
+  };
+
+  const handleEdit = (item) => {
+    setIsEdit(true);
+    console.log("Edit:", item);
+    if (!item) return;
+
+    setData({
+      ExhibitionID: item.exhibitionID,
+      Name: item.name,
+      VenueID: Number(item.VenueID ?? item.venueID ?? 0),
+      Hall: item.hall,
+      StartDate: toDateInputValue(item.StartDate ?? item.startDate, initData.StartDate),
+      EndDate: toDateInputValue(item.EndDate ?? item.endDate, initData.EndDate),
+      ShowTime: item.showTime,
+      Type: item.type,
+      Detail: item.detail,
+      Logo: item.Logo,
+    });
+  };
+
+
+  const updateData = async () => {
+    if (data.ExhibitionID === "") {
+      alert("Please input Exhibition ID before save.");
+      return;
+    }
+
+    if (data.Name === "") {
+      alert("Please input Exhibition Name before save.");
+      return;
+    }
+
+    if (data.VenueID === 0) {
+      alert("Please select Venue before save.");
+      return;
+    }
+
+    let dat = { ...data };
+
+    try {
+      if (logo.file != undefined) {
+        if (logo.type != ".jpg" && logo.type != ".png") {
+          alert('Please upload logo file "jpg" or "png" format only');
+          return;
+        }
+
+        if (logo.size > 520000) {
+          alert("Please upload file size not exceed 500KB");
+          return;
+        }
+
+        await uploadPic(
+          logo.file,
+          logo.p_name + logo.type,
+          "solution-exlogo"
+        );
+
+        dat.Logo = logo.p_name + logo.type;
+      }
+
+      const res = await Axios.put(url + "/editExhibition", dat);
+
+      if (res.status === 200) {
+        alert("Update success.");
+        getExhibitionList();
+        clickCancel();
+      } else {
+        alert("Update failed.");
+      }
+
+    } catch (error) {
+      console.error("Update Error:", error.response?.data || error);
+
+      if (error.response?.status === 404) {
+        alert("Exhibition not found.");
+      } else if (error.response?.status === 409) {
+        alert("Cannot update exhibition because it has a contract.");
+      } else if (error.response?.status === 403) {
+        alert("You do not have permission to update this exhibition.");
+      } else {
+        alert("Update failed.");
+      }
+    }
+  };
+
+  const handleDelete = async (exid) => {
+    if (!window.confirm("คุณต้องการลบข้อมูล Exhibition นี้ใช่หรือไม่?")) {
+      return;
+    }
+
+    console.log("delete", exid);
+    try {
+      const response = await Axios.delete(url + "/deleteExhibition/" + exid);
+
+      if (response.status === 200) {
+        alert("ลบข้อมูลสำเร็จ");
+        getExhibitionList();
+      }
+    } catch (error) {
+      const status = error.response?.status;
+
+      if (status === 404) {
+        alert("Exhibition not found.");
+      } else if (status === 409) {
+        alert("This exhibition has an associated contract and cannot be deleted.");
+      } else {
+        alert("An error occurred while deleting the exhibition.");
+        console.error(error);
+      }
+    }
+  };
+
+  useEffect(() => {
+    getExhibitionList();
+    //console.log(exhibitionList);
+  }, []);
+
+  useEffect(() => {
+    //console.log(data);
+  }, [data]);
+
+  //  useEffect(() => {    
+  //   console.log("1. ค่า bearer:", bearer); 
+  // }, [bearer]);
 
   return (
     <section id="createExhibition" className="xl:w-4/5 2xl:w-3/4">
@@ -297,10 +454,105 @@ export default function CreateExhibition(props) {
         <button className="btn-gray px-2" onClick={clickCancel}>
           Cancel
         </button>
-        <button className="btn-primary px-4" onClick={submitData}>
-          Save
-        </button>
+
+        {isEdit ? (
+          <button
+            className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-1 rounded-md text-sm"
+            onClick={updateData}
+          >
+            Save Edit
+          </button>
+        ) : (
+          <button
+            className="btn-primary px-4"
+            onClick={submitData}
+          >
+            Save
+          </button>
+        )}
       </div>
+
+
+      <div className="my-4 overflow-x-auto">
+        <table className="table-fixed w-full border border-gray-400 border-collapse">
+          <thead className="bg-red-200">
+            <tr>
+              <th className="border border-gray-400 px-4 py-2 w-10">#</th>
+              <th className="border border-gray-400 px-4 py-2 w-16">EXID</th>
+              <th className="border border-gray-400 px-4 py-2 w-[200px]">Name</th>
+              <th className="border border-gray-400 px-4 py-2 w-[200px]">Type</th>
+              <th className="border border-gray-400 px-4 py-2 w-[150px]">Hall</th>
+              <th className="border border-gray-400 px-4 py-2 w-[120px]">StartDate</th>
+              <th className="border border-gray-400 px-4 py-2 w-[120px]">EndDate</th>
+              <th className="border border-gray-400 px-4 py-2 w-[150px]">ShowTime</th>
+              <th className="border border-gray-400 px-4 py-2 w-[150px]"></th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {exhibitionList && exhibitionList.length > 0 ? (
+              exhibitionList.map((item, index) => (
+                <tr key={item.exhibitionID}>
+                  <td className="border border-gray-400 px-4 py-2 text-center">
+                    {index + 1}
+                  </td>
+                  <td className="border border-gray-400 px-4 py-2">
+                    {item.exhibitionID}
+                  </td>
+                  <td className="border border-gray-400 px-4 py-2">
+                    {item.name}
+                  </td>
+                  <td className="border border-gray-400 px-4 py-2">
+                    {item.type}
+                  </td>
+                  <td className="border border-gray-400 px-4 py-2">
+                    {item.hall}
+                  </td>
+                  <td className="border border-gray-400 px-4 py-2 text-center">
+                    {item.startDate
+                      ? new Date(item.startDate).toLocaleDateString("th-TH")
+                      : "-"}
+                  </td>
+                  <td className="border border-gray-400 px-4 py-2 text-center">
+                    {item.endDate
+                      ? new Date(item.endDate).toLocaleDateString("th-TH")
+                      : "-"}
+                  </td>
+                  <td className="border border-gray-400 px-4 py-2 text-center">
+                    {item.showTime}
+                  </td>
+
+                  <td className="border border-gray-400 px-2 py-2 text-center">
+                    <div className="flex justify-center gap-2">
+                      <button
+                        className="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded-md text-sm"
+                        onClick={() => handleEdit(item)}
+                      >
+                        Edit
+                      </button>
+
+                      <button
+                        className="btn-primary text-white px-3 py-1 "
+                        onClick={() => handleDelete(item.exhibitionID)}
+                      >
+
+                        Delete
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td colSpan="7" className="border border-gray-400 px-4 py-4 text-center">
+                  No information found
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
     </section>
   );
 }
