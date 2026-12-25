@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import useHeader from "../../../hook/useHeader";
 import Axios from "axios";
 
+import AddSuppliers from "./addSuppliers";
 import { FaCalendarAlt, FaTimesCircle } from "react-icons/fa";
 
 // 1. เปลี่ยนชื่อฟังก์ชันขึ้นต้นด้วยตัวพิมพ์ใหญ่
@@ -22,7 +23,7 @@ export default function SuppliersModal(props) {
     const searchClick = async () => {
         try {
             const res = await Axios.get(url + "/suppliers", { params: searchParams });
-            console.log("ข้อมูล Suppliers:", res.data); // เช็กชื่อฟิลด์จริงใน Console
+            // console.log("ข้อมูล Suppliers:", res.data); // เช็กชื่อฟิลด์จริงใน Console
             setSuppliers(res.data);
         } catch (error) {
             console.error("Error searching suppliers:", error);
@@ -101,7 +102,7 @@ export default function SuppliersModal(props) {
                                     onKeyDown={pressEnter}
                                 />
 
-                            
+
                                 <button
                                     type="button"
                                     className="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-sm cursor-pointer shrink-0"
@@ -131,16 +132,23 @@ export default function SuppliersModal(props) {
                             )}
                         </div>
 
+
                         {/* Modal footer */}
-                        <div className="flex items-center p-4 border-t border-gray-200 rounded-b justify-end">
-                            <button
-                                type="button"
-                                className="text-white bg-red-500 hover:bg-red-700 font-medium rounded-lg text-sm px-5 py-2 text-center"
-                                onClick={props.onHide}
-                            >
-                                OK
-                            </button>
+                        <div className="flex items-center justify-between p-4 border-t border-gray-200 rounded-b">
+
+                            <AddSuppliers/>
+
+                            <div className="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    className="text-white bg-red-500 hover:bg-red-700 font-medium rounded-md text-sm px-5 py-2 text-center"
+                                    onClick={props.onHide}
+                                >
+                                    OK
+                                </button>
+                            </div>
                         </div>
+
                     </div>
                 </div>
             </div>

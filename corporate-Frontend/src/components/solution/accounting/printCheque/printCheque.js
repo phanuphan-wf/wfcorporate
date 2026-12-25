@@ -158,9 +158,9 @@ function PrintCheque(props) {
     }, [bookNo]);
 
     
-  useEffect(() => {    
-    console.log("1. ค่า bearer:", bearer); 
-  }, [bearer]);
+  // useEffect(() => {    
+  //   console.log("1. ค่า bearer:", bearer); 
+  // }, [bearer]);
 
 
   useEffect(() => {
