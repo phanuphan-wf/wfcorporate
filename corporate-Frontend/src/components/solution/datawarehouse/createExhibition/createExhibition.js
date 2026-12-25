@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import Axios from "axios";
 import useHeader from "../../../hook/useHeader";
 
+import { FaEdit, FaTrashAlt } from "react-icons/fa";
+
 export default function CreateExhibition(props) {
   const url = process.env.REACT_APP_API_URI + process.env.REACT_APP_exh;
   const bearer = useHeader();
@@ -480,12 +482,12 @@ export default function CreateExhibition(props) {
               <th className="border border-gray-400 px-4 py-2 w-10">#</th>
               <th className="border border-gray-400 px-4 py-2 w-16">EXID</th>
               <th className="border border-gray-400 px-4 py-2 w-[200px]">Name</th>
-              <th className="border border-gray-400 px-4 py-2 w-[200px]">Type</th>
+              <th className="border border-gray-400 px-4 py-2 w-[200px]">Venue</th>
               <th className="border border-gray-400 px-4 py-2 w-[150px]">Hall</th>
               <th className="border border-gray-400 px-4 py-2 w-[120px]">StartDate</th>
               <th className="border border-gray-400 px-4 py-2 w-[120px]">EndDate</th>
               <th className="border border-gray-400 px-4 py-2 w-[150px]">ShowTime</th>
-              <th className="border border-gray-400 px-4 py-2 w-[150px]"></th>
+              <th className="border border-gray-400 px-4 py-2 w-[50px]"></th>
             </tr>
           </thead>
 
@@ -503,7 +505,7 @@ export default function CreateExhibition(props) {
                     {item.name}
                   </td>
                   <td className="border border-gray-400 px-4 py-2">
-                    {item.type}
+                    {venue.find((v) => v.venueID === item.venueID)?.venueName || "-"}
                   </td>
                   <td className="border border-gray-400 px-4 py-2">
                     {item.hall}
@@ -523,20 +525,21 @@ export default function CreateExhibition(props) {
                   </td>
 
                   <td className="border border-gray-400 px-2 py-2 text-center">
-                    <div className="flex justify-center gap-2">
+                    <div className="flex justify-center gap-3">
                       <button
-                        className="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded-md text-sm"
+                        className="text-blue-500 hover:text-blue-700 text-lg"
                         onClick={() => handleEdit(item)}
+                        title="Edit"
                       >
-                        Edit
+                        <FaEdit />
                       </button>
 
                       <button
-                        className="btn-primary text-white px-3 py-1 "
+                        className="text-red-500 hover:text-red-700 text-lg"
                         onClick={() => handleDelete(item.exhibitionID)}
+                        title="Delete"
                       >
-
-                        Delete
+                        <FaTrashAlt />
                       </button>
                     </div>
                   </td>

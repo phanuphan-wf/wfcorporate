@@ -142,7 +142,7 @@ export default function AddSuppliers(props) {
     }, [isOpen]);
 
     useEffect(() => {
-        console.log(supplierData);
+      //  console.log(supplierData);
     }, [supplierData]);
 
     return (

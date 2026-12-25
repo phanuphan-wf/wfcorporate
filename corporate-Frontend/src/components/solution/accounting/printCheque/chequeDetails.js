@@ -11,7 +11,7 @@ export default function ChequeDetails({ currentCheque, onPrintCheck, onPreview, 
 
   // Form states (ใส่ ?. กัน Error กรณี currentCheque ยังโหลดไม่เสร็จ)
   const [isAcPayee, setIsAcPayee] = useState(false);
-  const [chequeDate, setChequeDate] = useState("2026-11-15");
+  const [chequeDate, setChequeDate] = useState("");
   const [payeeName, setPayeeName] = useState("");
   const [isCrossHolder, setIsCrossHolder] = useState(true);
   const [amountNum, setAmountNum] = useState("");
